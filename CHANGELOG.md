@@ -1,6 +1,33 @@
 # 변경 이력
 
-버전 번호는 안내서(`docs/moducerti-partner-api.md`) 맨 위·8절과 `docs/openapi.yaml`의 `info.version`과 같습니다. 문서 버전(1.x)과 API 주소의 버전(`/partner/v1`)은 따로 매깁니다.
+버전 번호는 안내서(`docs/moducerti-partner-api.md`) 맨 위·8절과 `docs/openapi.yaml`의 `info.version`과 같습니다. 문서 버전과 API 주소의 버전(`/partner/v1`)은 따로 매깁니다.
+
+## 2.0 — 2026-12-09
+
+OpenAPI `info.version`: `2.0`
+
+**1.2와 호환되지 않습니다.** 1.2의 주소·등록 번호·신청 형식은 쓰지 않으므로 업체를 다시 등록해 새 `companyId`를 받아 주세요.
+
+업체 등록
+
+- `POST /partner/v1/members` → `POST /partner/v1/companies`, `GET /partner/v1/members/{memberId}` → `GET /partner/v1/companies/{companyId}`, `memberId` → `companyId`. 옛 주소는 없는 경로(`404`)입니다.
+- 업체만 등록합니다. `member` 칸이 없어졌고, 같은 등록의 기준은 연동 서비스 + 사업자등록번호입니다. 고객 계정은 찾지도 만들지도 않습니다.
+- `holdReason`에서 `ACCOUNT_UNAVAILABLE`이 없어졌고, 보류 안내 문구는 "모두의인증이 회사 정보를 확인하고 있습니다"입니다.
+- 1.2 때 받은 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`(`companyId` / `INVALID`)입니다.
+- 오류 코드: `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`.
+
+인증 신청
+
+- `memberId` 대신 `companyId`를 싣고, `applicant`(`name`, `email`, `phone`, `agreedAt`, `termsVersion`)가 필수입니다. 이름·이메일은 50자 이하입니다.
+- 직원마다 처음 동의한 시각과 약관 버전을 그 직원의 모든 신청에 반복해 보냅니다(4-2).
+- 재전송의 "같은 내용" 비교에 신청자·동의 값이 들어갑니다.
+
+신청 조회·내려받기
+
+- 조회는 주문 번호(`externalOrderId`)로만 합니다. `GET /partner/v1/applications/by-order`가 새로 생겼고, `GET /partner/v1/applications/{applicationId}`는 없어졌으며, `?ids=`는 `400`으로 거절합니다. `applicationId`는 응답의 참고 번호로 남습니다. 1.2 때 접수한 신청도 주문 번호와 목록으로 조회합니다.
+- 조회 응답에 `quote`(입금 계좌 안내 `depositAccount` 포함), `documents`, `requiredDocuments`, `projects`가 더해졌습니다(5-5·5-6).
+- 발급 문서 내려받기 `GET /partner/v1/applications/by-order/documents/{documentId}`가 생겼습니다. `x-api-key`는 첫 요청에만 싣고 `Location` 요청에는 싣지 않습니다(5-7).
+- 웹훅·정산은 계속 준비 중입니다.
 
 ## 1.2 — 2026-11-24
 
