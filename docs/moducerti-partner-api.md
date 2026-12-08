@@ -153,7 +153,7 @@
 
 - `on_hold`의 `holdReason`은 `COMPANY_UNAVAILABLE` 하나이고, 고정 `message`는 "모두의인증이 회사 정보를 확인하고 있습니다"입니다.
 - 모두의인증에 이미 있는 업체의 구체적인 상태는 응답에 나오지 않습니다.
-- 담당자가 확인을 끝내면 `status`가 `registered`로 바뀌고 `statusChangedAt`(3-7)이 그 시각이 됩니다. **가입 상태 변경 알림(웹훅)은 추후 제공 예정입니다. 그 전에는 등록 확인 조회(`GET /partner/v1/companies/{companyId}`)로 확인해 주세요.**
+- 담당자가 확인을 끝내면 `status`가 `registered`로 바뀌고 `statusChangedAt`(3-7)이 그 시각이 됩니다. **등록 상태 변경 알림(웹훅)은 추후 제공 예정입니다. 그 전에는 등록 확인 조회(`GET /partner/v1/companies/{companyId}`)로 확인해 주세요.**
 - `certificate_required`가 풀리는 길은 "사업자등록증을 실어 다시 보내기" 하나이고, `on_hold`가 풀리는 길은 담당자 확인 하나입니다.
 
 ### 3-5. 같은 등록을 다시 보내면
@@ -610,19 +610,29 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 > **`x-api-key`는 모두의인증으로 보내는 첫 요청에만 실어 주세요. `Location` 요청에는 절대 싣지 마세요.** `Location`은 모두의인증이 아닌 저장소 주소입니다. HTTP 클라이언트의 **리다이렉트 자동 따라가기**를 켜 두면 `x-api-key` 머리글이 저장소까지 따라갈 수 있습니다(도구마다 다릅니다). 자동 따라가기를 끄고, `Location`을 읽어 머리글 없이 새로 요청해 주세요.
 
 ```bash
-# 1단계: 키를 싣고 요청합니다. 리다이렉트는 따라가지 않고 Location 주소만 받습니다
-location=$(curl -sS -o /dev/null -w '%{redirect_url}' -G \
+# 1단계: 키를 싣고 요청합니다. 리다이렉트는 따라가지 않고 상태 코드와 Location 주소를 받습니다
+body=$(mktemp)
+result=$(curl -q -sS -o "$body" -w '%{http_code} %{redirect_url}' -G \
   "$MODUCERTI_API_BASE/partner/v1/applications/by-order/documents/101" \
   --data-urlencode "externalOrderId=ORDER-0001" \
   -H "x-api-key: $MODUCERTI_PARTNER_KEY")
+http_code=${result%% *}
+location=${result#* }
+if [ "$http_code" != "302" ]; then
+  echo "내려받기 실패: HTTP $http_code"
+  cat "$body"   # 오류 본문의 errorCode를 확인합니다
+  location=""
+fi
+rm -f "$body"
 ```
 
 ```bash
 # 2단계: 받은 주소로 새로 요청합니다. x-api-key를 싣지 않습니다
-curl -sS -o test-report.pdf "$location"
+[ -n "$location" ] && curl -q -sS -o test-report.pdf "$location"
 ```
 
-- 1단계에서 `location`이 비어 있으면 `302`가 아닌 오류 응답입니다. 상태 코드와 `errorCode`를 확인해 주세요.
+- 두 명령의 `-q`는 빼지 말고 **첫 번째 인자**로 두세요. curl 사용자 설정 파일(`.curlrc`)을 읽지 않게 합니다. 그 파일에 리다이렉트 따라가기가 켜져 있으면, `-q` 없이는 API 키가 저장소 주소로 함께 전달될 수 있습니다.
+- 1단계가 `302`가 아니면 예시는 상태 코드와 오류 본문을 출력하고 2단계 요청을 보내지 않습니다. 본문의 `errorCode`를 확인해 주세요.
 - `Location` 주소는 저장하거나 로그에 남기지 마세요. 만료되면 1단계부터 다시 요청해 주세요.
 - 파일 이름은 조회 응답의 `fileName`을 써 주세요.
 - `404` `APPLICATION_NOT_FOUND`: 없는 주문 번호이거나 다른 연동 서비스의 번호입니다.
