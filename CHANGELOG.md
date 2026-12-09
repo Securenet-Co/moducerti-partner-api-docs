@@ -25,7 +25,7 @@ OpenAPI `info.version`: `2.0`
 신청 조회·내려받기
 
 - 조회는 주문 번호(`externalOrderId`)로만 합니다. `GET /partner/v1/applications/by-order`가 새로 생겼고, `GET /partner/v1/applications/{applicationId}`는 없어졌으며, `?ids=`는 `400`으로 거절합니다. `applicationId`는 응답의 참고 번호로 남습니다. 1.2 때 접수한 신청도 주문 번호와 목록으로 조회합니다.
-- 조회 응답에 `quote`(입금 계좌 안내 `depositAccount` 포함), `documents`, `requiredDocuments`, `projects`가 더해졌습니다(5-5·5-6).
+- 조회 응답에 `quote`(입금 계좌 안내 `depositAccount` 포함), `documents`, `requiredDocuments`, `sampleDestination`(샘플 보낼 곳), `projects`가 더해졌습니다(5-5·5-6).
 - 발급 문서 내려받기 `GET /partner/v1/applications/by-order/documents/{documentId}`가 생겼습니다. `x-api-key`는 첫 요청에만 싣고 `Location` 요청에는 싣지 않습니다(5-7).
 - 웹훅·정산은 계속 준비 중입니다.
 

@@ -4,7 +4,7 @@
 > 연동사 서비스에서 모두의인증으로 업체를 등록하고, 인증 신청을 보내고, 진행 상태를 조회하는 API 규격입니다.
 > 같은 버전의 OpenAPI 파일(`openapi.yaml`)과 내용이 같습니다. 버전마다 달라진 점은 맨 아래 8절 변경 이력에 있습니다. 문서 버전과 API 주소의 버전(`/partner/v1`)은 따로 매깁니다.
 >
-> **버전 2.0에서 달라진 것**: 업체만 등록하고, 인증 신청마다 신청자와 동의 값을 싣고, 신청 조회는 연동사가 정한 주문 번호(`externalOrderId`)로만 합니다. 조회 응답에 견적·발급 문서·필요 서류가 더해졌고 발급 문서를 내려받을 수 있습니다.
+> **버전 2.0에서 달라진 것**: 업체만 등록하고, 인증 신청마다 신청자와 동의 값을 싣고, 신청 조회는 연동사가 정한 주문 번호(`externalOrderId`)로만 합니다. 조회 응답에 견적·발급 문서·필요 서류·샘플 보낼 곳이 더해졌고 발급 문서를 내려받을 수 있습니다.
 >
 > **1.2에서 옮겨 오는 곳**: 2.0은 1.2의 주소·등록 번호·신청 형식을 쓰지 않습니다. 업체를 **다시 등록**해 새 `companyId`를 받아 주세요(8절). 1.2 때 접수한 신청은 주문 번호 조회와 목록(5절)으로 계속 볼 수 있습니다.
 
@@ -354,6 +354,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 | `quote` | 견적과 입금 안내. 없으면 `null`(5-5) |
 | `documents` | 발급 문서 목록. 없으면 빈 목록(5-5) |
 | `requiredDocuments` | 필요 서류 목록. 인증이 지정되기 전에는 빈 목록(5-5) |
+| `sampleDestination` | 샘플을 보낼 모두의인증 주소. 안내 주소가 설정되지 않았거나 비어 있으면 `null`(5-5) |
 | `projects` | 이 신청의 프로젝트 목록. 하나 이상입니다(5-6) |
 
 ### 5-1. 건별 — `GET /partner/v1/applications/by-order?externalOrderId=…`
@@ -387,6 +388,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
   "requiredDocuments": [
     { "name": "제품 설명서", "description": "제품 사양을 확인할 수 있는 자료" }
   ],
+  "sampleDestination": "서울특별시 예시구 예시로 123 4층 (예시 주소)",
   "projects": [
     {
       "projectNo": "P-0000-0001",
@@ -438,6 +440,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
       "quote": null,
       "documents": [],
       "requiredDocuments": [],
+      "sampleDestination": "서울특별시 예시구 예시로 123 4층 (예시 주소)",
       "projects": [
         {
           "projectNo": "P-0000-0001",
@@ -482,6 +485,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
       "quote": null,
       "documents": [],
       "requiredDocuments": [],
+      "sampleDestination": null,
       "projects": [
         {
           "projectNo": "P-0000-0001",
@@ -498,6 +502,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 }
 ```
 
+- 위 예시의 `"sampleDestination": null`은 안내 주소가 아직 설정되지 않은 경우입니다(5-5).
 - `nextAfter`는 다음 쪽이 있으면 서버가 만든 문자열이고, 마지막 쪽이면 위처럼 `null`입니다. 다음 쪽을 부를 때는 **서버에서 받은 값을 그대로** `after`에 넣어 주세요(직접 만든 값은 `400 INVALID_CURSOR`입니다).
 
 **쪽 넘기는 방법**
@@ -527,7 +532,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 - 상태 값의 종류(위 5개)는 v1에서 바뀌지 않습니다.
 - 모두의인증 쪽의 세부 진행 단계 이름은 전달하지 않고 위 5개로만 보여 드립니다.
 
-### 5-5. 진행 정보 — 견적·발급 문서·필요 서류
+### 5-5. 진행 정보 — 견적·발급 문서·필요 서류·샘플 보낼 곳
 
 세 조회의 응답에 함께 담깁니다. 값은 모두의인증에서 처리가 진행되면서 생기고 바뀔 수 있습니다. 필요할 때 건별·묶음 조회로 다시 읽어 주세요.
 
@@ -565,6 +570,16 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 - **인증이 지정되기 전에는 빈 목록**입니다. 접수 직후의 신청은 보통 빈 목록입니다.
 - 모두의인증에서 고객에게 보여 주지 않거나 삭제한 프로젝트는 `quote`가 `null`이고 `documents`·`requiredDocuments`가 빈 목록입니다.
 
+**`sampleDestination` — 샘플 보낼 곳**
+
+| 칸 | 뜻 |
+| --- | --- |
+| `sampleDestination` | 샘플을 보낼 모두의인증 주소(문자열 또는 `null`). 글 그대로 보여 주세요 |
+
+- 접수 직후부터 프로젝트 상태와 상관없이 내려갑니다.
+- 안내 주소가 설정되지 않았거나 비어 있으면 `null`입니다.
+- `projects[]` 안이 아니라 신청마다 맨 위에 **한 번만** 있습니다. 모든 프로젝트에 공통입니다.
+
 ### 5-6. 프로젝트가 여럿일 때
 
 신청 1건은 접수할 때 프로젝트 하나로 시작합니다. 이후 모델 추가·재시험 등으로 같은 신청에 프로젝트가 더해질 수 있습니다. `projects`에는 프로젝트마다 한 항목이 있고, **처음 접수한 프로젝트가 맨 앞**입니다.
@@ -577,6 +592,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 | `quote`, `documents`, `requiredDocuments` | 그 프로젝트의 값(5-5) |
 
 - 응답 맨 위의 `quote`·`documents`·`requiredDocuments`는 **맨 앞(처음 접수한) 프로젝트의 값**입니다. 여러 프로젝트를 합치지 않습니다. 다른 프로젝트의 견적·문서는 `projects[]`에서 읽어 주세요.
+- `sampleDestination`은 프로젝트별 값이 아니라서 맨 위에만 있습니다(5-5).
 - 맨 위 `statusChangedAt`은 프로젝트들의 상태 변경 시각 중 가장 늦은 값입니다.
 - 맨 위 `status`는 다음 규칙으로 계산합니다.
   1. 프로젝트가 하나면 그 상태 그대로입니다.
@@ -818,4 +834,4 @@ curl "$MODUCERTI_API_BASE/partner/v1/applications?limit=1&after=<nextAfter>" \
 | 1.1 | 2026-11-21 | 등록 `status`가 세 가지가 되었습니다(3-3·3-4). **버전 1.0의 `review_required`는 `certificate_required`로 이름이 바뀌었습니다**(뜻은 같음). 새 상태 `on_hold`("확인 필요")가 추가되었고, `on_hold`일 때만 `holdReason`(`COMPANY_UNAVAILABLE`·`ACCOUNT_UNAVAILABLE`)과 고정 `message`가 응답에 실립니다. 같은 요청을 다시 보내도 처리하지 않고 같은 값을 돌려주며, 등록 확인(3-7)도 같은 값입니다. 성공 응답에 `statusCode`(정수 200)가 있음을 OpenAPI 필수 칸으로 명시했습니다. 사업자등록증을 실어 보낸 등록이 기존 승인 업체에 이어져 `registered`로 끝날 때, 또는 담당자가 `on_hold`를 풀면서 기존 업체에 이어 줄 때, 그 업체에 신청자의 직원 정보가 없으면 승인 대기 직원으로 가입 요청됩니다(`certificate_required`는 업체를 이어 붙이지 않음, 3-6)(1.2에서 바뀜). 인증 신청은 `registered`여도 신청 때 다시 확인에서 막히면 `409`이고, `certificate_required`·`on_hold` 등록으로 신청하면 `409` `MEMBER_REVIEW_REQUIRED`입니다(4-5). 가입 상태 변경 알림(웹훅)은 추후 제공 예정이며 그 전에는 등록 확인으로 확인합니다. 등록 문의는 `memberId`로, 오류 응답(신청 `409` 등)을 받았다면 그 응답의 `traceId`도 함께 보내 주세요 |
 | 1.1.1 | 2026-11-23 | 규격은 그대로이고 설명만 고쳤습니다. 업체 계정에서 발급한 키는 그 업체가 승인 상태가 아닌 동안 `401` `OPEN_API_KEY_INVALID`이고 업체가 다시 승인되면 같은 키가 통하며, 업체가 삭제되면 키가 폐기되어 새로 발급받아야 합니다(2-1·7-2). 3-6의 회원 상태 설명에서 모두의인증에 없는 "가입 대기"를 뺐습니다 |
 | 1.2 | 2026-11-24 | 규격은 그대로이고 동작 설명만 바뀌었습니다. 연동 등록으로는 모두의인증 업체 직원 가입 요청이 생기지 않습니다(3-6). 버전 1.1의 '승인 대기 직원' 설명은 더 이상 맞지 않습니다. 새 업체를 만들어도 신청하신 분이 첫 마스터가 되지 않고(직원 없는 업체), 같은 사업자등록번호의 업체가 한 곳뿐이고 그 업체가 승인된 일반 업체일 때 신청만 그 업체로 이어집니다(신청 때 업체 상태를 다시 확인해 통과하지 못하면 `409`). 고객이 모두의인증 웹에서 직접 소속을 신청하면 그 업체의 마스터가 승인하고, 마스터가 없으면 모두의인증 담당자가 승인합니다 |
-| 2.0 | 2026-12-09 | **1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.** 업체만 등록합니다: `/partner/v1/members` → `/partner/v1/companies`, `memberId` → `companyId`(연동 서비스 + 사업자등록번호마다 하나), 등록의 `member` 칸 삭제, `holdReason`의 `ACCOUNT_UNAVAILABLE` 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`입니다. 인증 신청에 `applicant`(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`. 조회는 주문 번호로만 합니다: 건별 `/partner/v1/applications/by-order` 추가, `/partner/v1/applications/{applicationId}` 삭제, `?ids=` 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절) |
+| 2.0 | 2026-12-09 | **1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.** 업체만 등록합니다: `/partner/v1/members` → `/partner/v1/companies`, `memberId` → `companyId`(연동 서비스 + 사업자등록번호마다 하나), 등록의 `member` 칸 삭제, `holdReason`의 `ACCOUNT_UNAVAILABLE` 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`입니다. 인증 신청에 `applicant`(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`. 조회는 주문 번호로만 합니다: 건별 `/partner/v1/applications/by-order` 추가, `/partner/v1/applications/{applicationId}` 삭제, `?ids=` 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절) |
