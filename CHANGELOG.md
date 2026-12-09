@@ -15,6 +15,7 @@ OpenAPI `info.version`: `2.0`
 - `holdReason`에서 `ACCOUNT_UNAVAILABLE`이 없어졌고, 보류 안내 문구는 "모두의인증이 회사 정보를 확인하고 있습니다"입니다.
 - 1.2 때 받은 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`(`companyId` / `INVALID`)입니다.
 - 오류 코드: `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`.
+- 등록 확인의 `status`에는 `rejected`(반려)가 있고, 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(안내서 3-4·3-5·3-7).
 
 인증 신청
 
