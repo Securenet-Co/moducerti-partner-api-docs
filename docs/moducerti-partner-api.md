@@ -4,7 +4,7 @@
 > 연동사 서비스에서 모두의인증으로 업체를 등록하고, 인증 신청을 보내고, 진행 상태를 조회하는 API 규격입니다.
 > 같은 버전의 OpenAPI 파일(`openapi.yaml`)과 내용이 같습니다. 버전마다 달라진 점은 맨 아래 8절 변경 이력에 있습니다. 문서 버전과 API 주소의 버전(`/partner/v1`)은 따로 매깁니다.
 >
-> **버전 2.0에서 달라진 것**: 업체만 등록하고, 인증 신청마다 신청자와 동의 값을 싣고, 신청 조회는 연동사가 정한 주문 번호(`externalOrderId`)로만 합니다. 조회 응답에 견적·발급 문서·필요 서류·샘플 보낼 곳이 더해졌고 발급 문서를 내려받을 수 있습니다.
+> **버전 2.0에서 달라진 것**: 업체만 등록하고(사업자등록증 파일이 필수입니다), 인증 신청마다 신청자와 동의 값을 싣고, 신청 조회는 연동사가 정한 주문 번호(`externalOrderId`)로만 합니다. 조회 응답에 견적·발급 문서·필요 서류·샘플 보낼 곳이 더해졌고 발급 문서를 내려받을 수 있습니다.
 >
 > **1.2에서 옮겨 오는 곳**: 2.0은 1.2의 주소·등록 번호·신청 형식을 쓰지 않습니다. 업체를 **다시 등록**해 새 `companyId`를 받아 주세요(8절). 1.2 때 접수한 신청은 주문 번호 조회와 목록(5절)으로 계속 볼 수 있습니다.
 
@@ -40,7 +40,7 @@
 | 주소 | 시험 환경 주소는 API 키와 함께 안내해 드립니다. 이 문서의 요청 예시는 안내받은 주소를 환경 변수 `MODUCERTI_API_BASE`에, 발급받은 키를 환경 변수 `MODUCERTI_PARTNER_KEY`에 넣어 두었다고 가정합니다(주소 모양 예: `https://partner-api.example.com` — 자리 값) |
 | 응답 형식 | JSON(UTF-8). 성공 응답 본문 맨 위에 `"statusCode": 200`이 붙습니다. 발급 문서 내려받기만 본문 없는 `302`입니다(5-7) |
 | 응답의 시각 | ISO 8601 UTC 문자열(예: `2026-11-19T03:15:00.000Z`) |
-| 시각 입력 형식 | `YYYY-MM-DDTHH:mm:ss` + (선택) 소수초 1~9자리 + **`Z` 또는 `±HH:mm`** (예: `2026-11-19T06:30:00Z`, `2026-11-19T15:30:00+09:00`). 맞지 않으면 그 칸·쿼리의 `FORMAT` 오류입니다. 달력에 없는 날짜·시각과 연도 범위(1900~2200)를 검사하는지는 칸마다 다릅니다(2-4) |
+| 시각 입력 형식 | `YYYY-MM-DDTHH:mm:ss` + (선택) 소수초 1~3자리(밀리초까지) + **`Z` 또는 `±HH:mm`** (예: `2026-11-19T06:30:00Z`, `2026-11-19T15:30:00+09:00`). 소수초가 4자리 이상이거나 형식이 맞지 않으면 그 칸·쿼리의 `FORMAT` 오류입니다. 달력에 없는 날짜·시각과 연도 범위(1900~2200)를 검사하는지는 칸마다 다릅니다(2-4) |
 | `data`의 문자열 | 앞뒤 공백(전각·폭 없는 공백 포함)은 지운 뒤 검사합니다. 필수 칸이 공백뿐이면 `REQUIRED`, NUL 문자(`\u0000`)가 있으면 `FORMAT` 오류입니다. 선택 칸은 공백뿐이거나 `null`이면 보내지 않은 것으로 봅니다. 사업자등록번호만은 이 규칙 대신 따로 정리합니다(3-2) |
 | 정의되지 않은 칸 | `data` JSON 안에 우리가 정의하지 않은 칸을 보내면 오류 없이 무시합니다 |
 | 칸 추가 | v1에서는 응답에 선택 칸이 추가될 수 있습니다. 모르는 칸은 무시하도록 만들어 주세요 |
@@ -64,9 +64,9 @@
 
 | 항목 | 업체 등록 (3절) | 인증 신청 (4절) | 신청 조회·내려받기 (5절) |
 | --- | --- | --- | --- |
-| 요청 모양 | `multipart/form-data` — `data` + 사업자등록증 파일(선택, 1개) | `multipart/form-data` — `data` + 사진(필수, 1~5장) | GET, 쿼리 |
+| 요청 모양 | `multipart/form-data` — `data` + 사업자등록증 파일(필수, 1개) | `multipart/form-data` — `data` + 사진(필수, 1~5장) | GET, 쿼리 |
 | 시각 입력 검사 | `agreements.agreedAt` — 형식에 더해 달력에 없는 날짜·시각과 연도(1900~2200)를 **항상** 검사합니다 | `applicant.agreedAt` — 형식에 더해 달력에 없는 날짜·시각과 연도(1900~2200)를 **항상** 검사합니다 | `updatedSince` — 문자열 형식은 묶음·목록 모두 검사하고, 실제 날짜·시각과 연도 범위(1900~2200)는 **목록에서만** 확인합니다 |
-| 같은 요청을 다시 보내면 | 같은 연동 서비스 + 같은 사업자등록번호면 같은 등록입니다. 다른 칸이나 파일이 달라도 바꾸지 않고 처음 `companyId`를 돌려줍니다. `on_hold`는 다시 보내도 처리하지 않고 같은 값을 돌려줍니다. 새로 처리하는 예외(`certificate_required`·`rejected` 등)는 3-5에 있습니다 | 같은 연동 서비스 + 같은 `externalOrderId`면 같은 신청입니다. 같은 내용이면 처음 응답, 다른 내용이면 `409`입니다(4-4) | 읽기 전용입니다 |
+| 같은 요청을 다시 보내면 | 같은 연동 서비스 + 같은 사업자등록번호면 같은 등록입니다. 다른 칸이나 파일이 달라도 바꾸지 않고 처음 `companyId`를 돌려줍니다. `on_hold`는 다시 보내도 처리하지 않고 같은 값을 돌려줍니다. 새로 처리하는 예외(이어진 업체가 삭제된 등록, `rejected`)는 3-5에 있습니다 | 같은 연동 서비스 + 같은 `externalOrderId`면 같은 신청입니다. 같은 내용이면 처음 응답, 다른 내용이면 `409`입니다(4-4) | 읽기 전용입니다 |
 | 파일 크기 초과(`413`) | 사업자등록증 파일이 10MB 초과 | 사진 한 장이 10MB 초과 | 해당 없음 |
 
 ## 3. 업체 등록
@@ -77,16 +77,16 @@
 
 ### 3-1. 요청 모양
 
-`Content-Type: multipart/form-data`로, 부분(part)을 최대 두 개 보냅니다.
+`Content-Type: multipart/form-data`로, 부분(part)을 두 개 보냅니다.
 
 | 부분 이름 | 종류 | 필수 | 내용 |
 | --- | --- | --- | --- |
 | `data` | 글자 | 필수 | 아래 3-2 칸들을 담은 **JSON 문자열** 하나(UTF-8, 64KiB 이하) |
-| `businessRegistrationCertificate` | 파일 | 선택(아래) | 사업자등록증 파일 **1개**. PDF·JPG·PNG, **10MB(10,485,760바이트) 이하**. 형식은 파일 이름·`Content-Type`이 아니라 **파일 내용**으로 확인합니다 |
+| `businessRegistrationCertificate` | 파일 | 필수 | 사업자등록증 파일 **1개**. PDF·JPG·PNG, **10MB(10,485,760바이트) 이하**. 형식은 파일 이름·`Content-Type`이 아니라 **파일 내용**으로 확인합니다 |
 
 - 이 두 부분 말고 다른 부분은 보내지 마세요(있으면 `400`, 7-3).
 - `data`는 **UTF-8 바이트 기준 64KiB(65,536바이트) 이하**입니다(글자 수가 아님 — 한글은 한 글자가 3바이트).
-- 사업자등록증을 보내지 않으면 등록은 접수되지만 `certificate_required` 상태로 멈춥니다(3-4).
+- 사업자등록증 파일은 **반드시** 실어 보내야 합니다. 파일이 없으면 업체를 확인하기 전에 `400` `VALIDATION_FAILED`(`businessRegistrationCertificate` / `REQUIRED`)이고, 등록은 만들어지지 않습니다(7-3).
 
 ### 3-2. `data` JSON 칸
 
@@ -104,7 +104,7 @@
 `company`, `agreements`는 각각 통째로 필수인 객체입니다. 빠지면 `400`입니다.
 
 - 길이·필수 검사는 **앞뒤 공백을 지운 뒤** 합니다. 공백뿐인 필수 칸은 `REQUIRED`입니다.
-- `agreements.agreedAt`은 형식이 맞아도 달력에 없는 날짜·시각(2월 30일, 25시 등)이거나 연도가 1900~2200 밖이면 `FORMAT`입니다.
+- `agreements.agreedAt`은 소수초가 4자리 이상이거나, 형식이 맞아도 달력에 없는 날짜·시각(2월 30일, 25시 등)이거나 연도가 1900~2200 밖이면 `FORMAT`입니다.
 - 함께 드리는 OpenAPI 파일은 칸 이름·종류·길이·필수 여부를 담지만, 위 두 규칙과 `data`의 바이트 상한까지는 표현하지 못합니다. 최종 판단은 서버가 합니다.
 - `company.businessRegistrationNumber`는 다른 칸과 다르게 정리합니다. 하이픈과 공백(전각 공백 포함)을 자리와 상관없이 지운 뒤 숫자 10자리인지 봅니다. 폭 없는 공백은 지우지 않으므로, 가장자리에 있어도 `FORMAT`으로 거절됩니다.
 
@@ -122,13 +122,13 @@
 | 칸 | 뜻 |
 | --- | --- |
 | `companyId` | 업체 등록 번호(UUID). 저장해 두시고 등록 확인·인증 신청에 실어 주세요 |
-| `status` | `registered`, `certificate_required`, `on_hold` 중 하나 (3-4) |
+| `status` | `registered`, `on_hold` 중 하나 (3-4) |
 | `registeredAt` | 처음 등록된 시각. 반려(`rejected`)된 등록을 다시 보낸 경우는 새 등록 시각 |
 | `holdReason` | `status`가 `on_hold`일 때만 있습니다. 값은 `COMPANY_UNAVAILABLE`(회사 정보 확인 중) 하나입니다 |
 | `message` | `status`가 `on_hold`일 때만 있습니다. 고객에게 그대로 보여 드릴 수 있는 안내 문구 |
 
 - `statusCode`(정수 `200`)는 모든 성공 응답에 붙는 칸입니다(2-2). OpenAPI 파일에서도 필수 칸입니다.
-- `holdReason`·`message`는 `status`가 `on_hold`일 때만 있고, `registered`·`certificate_required`에는 이 두 칸이 없습니다.
+- `holdReason`·`message`는 `status`가 `on_hold`일 때만 있고, `registered`에는 이 두 칸이 없습니다.
 
 `on_hold`일 때의 응답 예:
 
@@ -143,22 +143,21 @@
 }
 ```
 
-### 3-4. 상태 네 가지
+### 3-4. 상태 세 가지
 
 | `status` | 뜻 | 할 일 |
 | --- | --- | --- |
 | `registered` | 등록이 끝났습니다. 인증 신청 때 이어진 업체를 다시 확인하며, 그 확인을 통과하면 신청을 받습니다(통과하지 못하면 `409`, 4-5) | 없음 |
-| `certificate_required` | **사업자등록증 파일이 없어** 등록이 멈춰 있습니다 | 같은 사업자등록번호로, 이번에는 사업자등록증을 실어 다시 보내 주세요. 같은 `companyId`로 이어서 처리됩니다 |
 | `on_hold` ("확인 필요") | **모두의인증 담당자가 확인 중**입니다. 확인이 끝나기 전에는 인증 신청을 받을 수 없습니다(`409` `COMPANY_REVIEW_REQUIRED`) | `message`를 고객에게 보여 주세요. 같은 요청을 다시 보내도 풀리지 않습니다. 문의하실 때는 `companyId`를 알려 주세요(등록 응답에는 `traceId`가 없습니다. 오류 응답을 받았다면 그 응답의 `traceId`도 함께) |
 | `rejected` (반려) | **모두의인증 담당자가 등록을 반려**했습니다. 인증 신청을 받을 수 없습니다(`409` `COMPANY_REVIEW_REQUIRED`) | `rejectionReason`(아래 표)을 확인해 주세요. 같은 사업자등록번호로 업체 등록을 다시 보내면 새로 접수됩니다(3-5) |
 
 - `on_hold`의 `holdReason`은 `COMPANY_UNAVAILABLE` 하나이고, 고정 `message`는 "모두의인증이 회사 정보를 확인하고 있습니다"입니다.
 - 모두의인증에 이미 있는 업체의 구체적인 상태는 응답에 나오지 않습니다.
-- `rejected`는 등록 확인(3-7)에서만 나옵니다. 등록 응답(3-3)의 `status`는 `registered`·`certificate_required`·`on_hold` 중 하나입니다.
-- `rejected`에는 `holdReason`·`message`가 없습니다. `rejectionReason` 코드 1개만 내려가며, 내부 자유 메모는 응답에 담지 않습니다.
+- `rejected`는 등록 확인(3-7)에서만 나옵니다. 등록 응답(3-3)의 `status`는 `registered`·`on_hold` 중 하나입니다.
+- `rejected`에는 `holdReason`·`message`가 없습니다. 반려 사유는 정해진 코드(`rejectionReason`) 1개만 내려갑니다.
 - 담당자가 확인을 끝내면 `status`가 `registered` 또는 `rejected`로 바뀌고 `statusChangedAt`(3-7)이 그 시각이 됩니다. **등록 상태 변경 알림(웹훅)은 추후 제공 예정입니다. 그 전에는 등록 확인 조회(`GET /partner/v1/companies/{companyId}`)로 확인해 주세요.**
-- `certificate_required`가 풀리는 길은 "사업자등록증을 실어 다시 보내기" 하나이고, `on_hold`가 풀리는 길은 담당자 확인 하나입니다.
-- 모두의인증 담당자는 `certificate_required`·`on_hold` 등록을 반려할 수 있습니다. 반려(`rejected`)된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다.
+- `on_hold`가 풀리는 길은 담당자 확인 하나입니다.
+- 모두의인증 담당자는 `on_hold` 등록을 반려할 수 있습니다. 다만 이미 인증 신청이 연결된 적 있는 등록은 반려 대상에서 제외되어 반려되지 않습니다. 반려(`rejected`)된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다.
 
 **`rejectionReason` — 반려 사유 코드**
 
@@ -168,7 +167,7 @@
 | --- | --- |
 | `INVALID_BUSINESS_NUMBER` | 사업자등록번호를 확인할 수 없음 |
 | `BUSINESS_CLOSED` | 휴업 또는 폐업한 업체 |
-| `CERTIFICATE_INVALID` | 사업자등록증 파일을 확인할 수 없음 |
+| `CERTIFICATE_INVALID` | 사업자등록증 내용을 확인할 수 없음 |
 | `DUPLICATE_REQUEST` | 중복된 등록 요청 |
 | `OTHER` | 그 밖의 사유(모두의인증에 문의) |
 
@@ -176,19 +175,18 @@
 
 - **같은 연동 서비스 + 같은 사업자등록번호**면 같은 등록으로 봅니다. 기준은 키 값이 아니라 키가 속한 연동 서비스라서, 키를 바꿔 발급받아도 같은 등록으로 이어집니다. 사업자등록번호는 하이픈·공백을 지운 숫자로 비교합니다.
 - 같은 등록이면 처음 받은 `companyId`와 지금 `status`를 그대로 돌려주고, 다른 칸이나 파일이 달라도 바꾸지 않습니다. 응답이 끊겨 결과를 모를 때는 그대로 다시 보내셔도 됩니다.
-- 다시 보낸 요청도 **3-1·3-2 규칙을 모두 통과해야** 같은 등록으로 확인합니다. 규칙에 맞지 않으면 기존 등록과 상관없이 입력 오류는 `400` `VALIDATION_FAILED`, 사업자등록증 파일 크기 초과는 `413` `FILE_TOO_LARGE`입니다.
+- 다시 보낸 요청도 **3-1·3-2 규칙을 모두 통과해야** 같은 등록으로 확인합니다. 규칙에 맞지 않으면 기존 등록과 상관없이 입력 오류(사업자등록증 파일이 없는 경우 포함)는 `400` `VALIDATION_FAILED`, 사업자등록증 파일 크기 초과는 `413` `FILE_TOO_LARGE`입니다.
 - `on_hold`인 등록을 같은 사업자등록번호로 다시 보내면 처리하지 않고 지금 상태(`on_hold`, 같은 `holdReason`·`message`)를 그대로 돌려줍니다. 파일을 실어도 저장하지 않습니다.
-- 예외는 셋입니다. 이 경우 같은 `companyId`에서, 다시 보낸 요청의 내용(필수 칸을 갖춘 `data`, 그리고 실었다면 사업자등록증)으로 처음부터 새로 처리하고, 결과는 `registered`·`certificate_required`·`on_hold` 중 하나입니다.
-  1. 처음 등록이 `certificate_required`(파일 없음)였고, 사업자등록증을 실어 다시 보낸 경우.
-  2. `registered`인데 그 등록에 이어져 있던 업체가 모두의인증에서 삭제된 경우. 파일 없이 보내면 `certificate_required`로 돌아갑니다. 업체가 삭제된 것이 아니라 비활성이 된 경우에는 다시 처리하지 않습니다.
-  3. 반려(`rejected`)된 등록을 다시 보낸 경우. 사업자등록증은 처음 등록처럼 **선택**입니다. 파일 없이 보내면 `certificate_required`, 실어 보내면 `registered` 또는 `on_hold`가 됩니다. `registeredAt`과 `statusChangedAt`은 새 등록 시각으로 갱신되고 이전 `rejectionReason`은 사라집니다.
+- 예외는 둘입니다. 이 경우 같은 `companyId`에서, 다시 보낸 요청의 내용(필수 칸을 갖춘 `data`와 사업자등록증 파일)으로 처음부터 새로 처리하고, 결과는 `registered` 또는 `on_hold`입니다.
+  1. `registered`인데 그 등록에 이어져 있던 업체가 모두의인증에서 삭제된 경우. 업체가 삭제된 것이 아니라 비활성이 된 경우에는 다시 처리하지 않습니다.
+  2. 반려(`rejected`)된 등록을 다시 보낸 경우. 사업자등록증은 처음 등록처럼 **필수**입니다. `registeredAt`과 `statusChangedAt`은 새 등록 시각으로 갱신되고 이전 `rejectionReason`은 사라집니다.
 - 새로 처리하는 요청이라, 연동 서비스가 지금 새 등록을 받을 수 없는 상태면 `403` `PARTNER_UNAVAILABLE`입니다(이미 처리가 끝난 등록을 그대로 다시 보낸 경우는 처음 결과를 돌려줍니다).
 - `companyId`는 **연동 서비스 + 사업자등록번호마다 하나**입니다. 같은 업체의 여러 사람이 신청해도 같은 `companyId`를 쓰고, 신청마다 `applicant`만 그 사람으로 보내 주세요.
 
 ### 3-6. 업체는 이렇게 처리됩니다
 
-- **업체**: 같은 사업자등록번호의 업체가 없으면 보내 주신 정보와 사업자등록증으로 새로 만듭니다(삭제된 업체는 없는 것으로 봅니다). 같은 사업자등록번호의 업체가 한 곳뿐이고 그 업체가 승인된 일반 업체이면(사업자등록증을 실어 보낸 경우) 그 업체로 이어지며, 기존 업체의 정보는 바꾸지 않습니다.
-- 업체가 미승인·비활성·시연이거나 같은 사업자등록번호의 업체가 여럿이면 `on_hold`(`COMPANY_UNAVAILABLE`)입니다. 사업자등록증이 없는 등록(`certificate_required`)은 업체를 이어 붙이지 않습니다.
+- **업체**: 같은 사업자등록번호의 업체가 없으면 보내 주신 정보와 사업자등록증으로 새로 만듭니다(삭제된 업체는 없는 것으로 봅니다). 같은 사업자등록번호의 업체가 한 곳뿐이고 그 업체가 승인된 일반 업체이면 그 업체로 이어지며, 기존 업체의 정보는 바꾸지 않습니다.
+- 업체가 미승인·비활성·시연이거나 같은 사업자등록번호의 업체가 여럿이면 `on_hold`(`COMPANY_UNAVAILABLE`)입니다.
 - **사람**: 업체 등록과 인증 신청은 모두의인증 고객 계정을 찾지도 만들지도 않습니다. 업체 직원 가입도 생기지 않고, 업체 마스터에게 알리지도 않습니다. 새로 만든 업체에는 직원이 없습니다.
   - 신청자가 모두의인증 웹에서 접수를 보려면, 직접 가입해 그 업체에 소속을 신청해야 합니다. 그 업체의 마스터가 승인하며, 승인할 마스터가 없으면 모두의인증 담당자가 승인합니다.
   - 이미 있는 업체에 이어진 경우, 그 업체의 승인된 직원은 모두의인증 웹에서 연동으로 접수한 신청(제품·사진)을 보고, 메모를 고치거나 취소할 수 있습니다. 취소는 조회의 `status`에 반영됩니다(5-4).
@@ -223,7 +221,7 @@
 | 칸 | 뜻 |
 | --- | --- |
 | `companyId`, `registeredAt` | 3-3과 같음 |
-| `status` | `registered`, `certificate_required`, `on_hold`, `rejected` 중 하나 (3-4) |
+| `status` | `registered`, `on_hold`, `rejected` 중 하나 (3-4) |
 | `holdReason`, `message` | 3-3과 같음. `status`가 `on_hold`일 때만 있습니다 |
 | `statusChangedAt` | 상태가 마지막으로 바뀐(또는 다시 처리된) 시각 |
 | `rejectionReason` | 반려 사유 코드(3-4). `status`가 `rejected`일 때만 있습니다 |
@@ -243,6 +241,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/companies" \
 ```
 
 - `data`는 **`--form-string`** 으로 보내 주세요. curl의 `-F 'data=…'`는 값 안에 `;`가 있으면 그 뒤를 잘라 보냅니다(업체명·주소에 `;`가 들어가면 깨진 JSON이 되어 `400`이 됩니다).
+- 사업자등록증 파일(`businessRegistrationCertificate`)은 빼지 말고 꼭 실어 주세요(3-1).
 - 위 값은 형식에 맞는 시험용 자리 값입니다. 같은 사업자등록번호로 다시 보내면 3-5대로 같은 등록이 돌아오니, 새 등록을 시험할 때는 사업자등록번호를 바꿔 주세요.
 
 등록 확인은 위 등록 응답에서 받은 `companyId`를 경로에 넣어 부릅니다(아래 `<companyId>` 자리).
@@ -291,8 +290,8 @@ curl "$MODUCERTI_API_BASE/partner/v1/companies/<companyId>" \
 `applicant`, `product`는 각각 통째로 필수인 객체입니다. 빠지면 `400`입니다.
 
 - 길이·필수 검사는 **앞뒤 공백을 지운 뒤** 합니다. 공백뿐인 필수 칸은 `REQUIRED`입니다.
-- `applicant.name`·`applicant.email`이 50자를 넘으면 `400` `VALIDATION_FAILED`(`MAX_LENGTH`)입니다. 이메일은 소문자로 바꾼 값도 50자 이하여야 합니다. 이메일 형식이 아니면 `FORMAT`입니다.
-- `applicant.agreedAt`은 형식이 맞아도 달력에 없는 날짜·시각이거나 연도가 1900~2200 밖이면 `FORMAT`입니다.
+- `applicant.name`·`applicant.email`이 50자를 넘으면 `400` `VALIDATION_FAILED`(`MAX_LENGTH`)입니다. 이메일은 소문자로 바꾼 값도 50자 이하여야 합니다. 이메일 형식이 아니면 `FORMAT`입니다. 일반 주소와 `@` 앞에 한글을 쓴 주소는 받지만, `@` 앞부분을 따옴표로 감싼 주소(`"..."@example.com` 꼴)는 받지 않습니다(`FORMAT`).
+- `applicant.agreedAt`은 소수초가 4자리 이상이거나, 형식이 맞아도 달력에 없는 날짜·시각이거나 연도가 1900~2200 밖이면 `FORMAT`입니다.
 - 신청자 정보와 동의 값은 조회 응답에 싣지 않습니다. 접수 뒤의 연락은 모두의인증 담당자가 직접 합니다. 접수한 신청의 신청자를 바꾸는 API는 없습니다. 바꿔야 하면 모두의인증에 문의해 주세요.
 - 제품명·모델명·링크·메모는 모두의인증 담당자가 상담·견적 때 참고하는 정보입니다.
 - 함께 드리는 OpenAPI 파일은 칸 이름·종류·길이·필수 여부를 담지만, 공백 처리와 `data`의 바이트 상한까지는 표현하지 못합니다. 최종 판단은 서버가 합니다.
@@ -343,16 +342,15 @@ curl "$MODUCERTI_API_BASE/partner/v1/companies/<companyId>" \
 | 응답 | 언제 | 할 일 |
 | --- | --- | --- |
 | `400` `VALIDATION_FAILED` (`companyId` / `INVALID`) | 새 신청에서 `companyId`가 UUID 형식이 아니거나, 없는 등록이거나, 다른 연동 서비스의 등록이거나, 1.2 때 받은 번호 | 2.0 업체 등록 응답의 `companyId`인지 확인해 주세요 |
-| `409` `COMPANY_REVIEW_REQUIRED` | 이 `companyId`의 등록으로는 지금 신청을 접수할 수 없습니다. 등록 상태가 `certificate_required`·`on_hold`·`rejected`인 경우, 그리고 `registered`여도 신청 때 다시 확인에서 이어진 업체를 받을 수 없는 경우(삭제·비활성·미승인·시연 등)입니다 | 아래 설명대로 `GET`으로 등록 `status`를 확인해 주세요. 문의하실 때는 `companyId`와 **이 `409` 응답의 `traceId`**를 함께 보내 주세요 |
+| `409` `COMPANY_REVIEW_REQUIRED` | 이 `companyId`의 등록으로는 지금 신청을 접수할 수 없습니다. 등록 상태가 `on_hold`·`rejected`인 경우, 그리고 `registered`여도 신청 때 다시 확인에서 이어진 업체를 받을 수 없는 경우(삭제·비활성·미승인·시연 등)입니다 | 아래 설명대로 `GET`으로 등록 `status`를 확인해 주세요. 문의하실 때는 `companyId`와 **이 `409` 응답의 `traceId`**를 함께 보내 주세요 |
 | `409` `EXTERNAL_ORDER_CONFLICT` | 같은 `externalOrderId`로 다른 내용이 이미 접수되어 있음(4-4) | 새 `externalOrderId`로 보내거나, 처음 보낸 내용 그대로 다시 보내 주세요 |
 | `403` `PARTNER_UNAVAILABLE` | 이 연동 서비스로 지금 새 신청을 받을 수 없음 | 모두의인증에 문의해 주세요 |
 
 - `409` `COMPANY_REVIEW_REQUIRED`는 같은 요청을 자동으로 다시 보내도 풀리지 않습니다. 자동으로 다시 시도하지 마세요.
 - 먼저 `GET /partner/v1/companies/{companyId}`(3-7)로 등록 `status`를 확인해 주세요.
-  - `certificate_required`이면 사업자등록증을 실어 등록을 다시 보낸 뒤 신청해 주세요.
   - `on_hold`이면 `message`를 고객에게 보여 주세요. 담당자 확인이 끝나기 전에는 신청을 받을 수 없습니다.
   - `rejected`(반려)이면 같은 사업자등록번호로 업체 등록을 다시 보낸 뒤, 등록이 `registered`가 되면 신청해 주세요.
-  - `registered`인데 `409`가 이어지면, 이어졌던 업체가 삭제된 경우에 한해 같은 등록을 사업자등록증과 함께 다시 보내면 새로 처리됩니다(3-5). 비활성이 된 경우는 다시 보내도 처음 값 그대로입니다.
+  - `registered`인데 `409`가 이어지면, 이어졌던 업체가 삭제된 경우에 한해 같은 등록을 사업자등록증 파일과 함께 다시 보내면 새로 처리됩니다(3-5). 비활성이 된 경우는 다시 보내도 처음 값 그대로입니다.
 - 그래도 같으면 `companyId`와 이 `409` 응답의 `traceId`를 함께 보내 문의해 주세요.
 
 ### 4-6. 요청 예시
@@ -504,7 +502,7 @@ curl -X POST "$MODUCERTI_API_BASE/partner/v1/applications" \
 | `limit` | 선택 | 한 쪽의 개수. 숫자만, 최대 6자리. 기본 50, 1~200 범위로 맞춰집니다(200 초과는 200) |
 | `after` | 선택 | 이전 응답의 `nextAfter` 값을 **그대로** 넣습니다(값의 안쪽 구조는 해석하지 마세요). 빈 문자열은 `after`를 보내지 않은 것과 같습니다. 200자를 넘으면 `400` `VALIDATION_FAILED`(`after` / `MAX_LENGTH`), NUL 문자가 있으면 `400` `VALIDATION_FAILED`(`after` / `FORMAT`), 이 검사를 통과했는데 읽을 수 없는 값이면 `400` `INVALID_CURSOR`입니다 |
 | `state` | 선택 | `open`만 가능합니다. 아직 끝나지 않은 신청(`received`, `in_progress`)만 돌려줍니다. 다른 값은 `400` `VALIDATION_FAILED`(`state` / `ONE_OF`) |
-| `updatedSince` | 선택 | 2-2의 시각 입력 형식. 그 시각 **이후(같은 시각 포함)에 접수되었거나, 상태 기록이 생겼거나, 프로젝트가 더해지거나 빠진** 신청만 돌려줍니다. 겉으로 보이는 `status`가 같아도 포함될 수 있습니다. **견적·발급 문서·필요 서류만 바뀐 것은 이 기준에 들지 않습니다.** 비교는 밀리초 단위이고 그 미만 자리(소수초 넷째 자리부터)는 버립니다. 그래서 보낸 시각보다 1밀리초 미만 이른 기록이 포함될 수 있습니다 |
+| `updatedSince` | 선택 | 2-2의 시각 입력 형식(소수초는 3자리까지, 4자리 이상은 `400` `VALIDATION_FAILED`(`updatedSince` / `FORMAT`)). 그 시각 **이후(같은 시각 포함)에 접수되었거나, 상태 기록이 생겼거나, 프로젝트가 더해지거나 빠진** 신청만 돌려줍니다. 겉으로 보이는 `status`가 같아도 포함될 수 있습니다. **견적·발급 문서·필요 서류만 바뀐 것은 이 기준에 들지 않습니다.** |
 
 ```json
 {
@@ -798,6 +796,7 @@ curl "$MODUCERTI_API_BASE/partner/v1/applications?limit=1&after=<nextAfter>" \
 | `data`가 JSON 객체가 아님(깨진 JSON 포함) | `data` / `FORMAT` |
 | `data`가 65,536바이트(UTF-8) 초과 | `data` / `MAX_LENGTH` |
 | 글자 부분이 2개 이상(이름과 상관없이) | `data` / `INVALID` |
+| 사업자등록증 파일이 없음(업체 확인보다 먼저 검사) | `businessRegistrationCertificate` / `REQUIRED` |
 | 파일 부분이 2개 이상(이름과 상관없이) | `businessRegistrationCertificate` / `INVALID` |
 | 개수는 맞는데 이름이 다른 부분(글자 1개 또는 파일 1개) | 그 부분 이름(앞 100자) / `INVALID` |
 | 사업자등록증 내용이 PDF·JPG·PNG가 아님 | `businessRegistrationCertificate` / `FORMAT` |
@@ -824,9 +823,9 @@ curl "$MODUCERTI_API_BASE/partner/v1/applications?limit=1&after=<nextAfter>" \
 | 칸이 문자열·객체가 아님 | 그 칸 / `TYPE` |
 | 길이 초과(`applicant.name`·`applicant.email`은 50자) | 그 칸 / `MAX_LENGTH` |
 | `externalOrderId`에 쉼표가 있음 | `externalOrderId` / `FORMAT` |
-| `applicant.email`이 이메일 형식이 아님 | `applicant.email` / `FORMAT` |
+| `applicant.email`이 이메일 형식이 아니거나 `@` 앞부분을 따옴표로 감쌈 | `applicant.email` / `FORMAT` |
 | `applicant.phone`이 한국 휴대폰 번호가 아님 | `applicant.phone` / `FORMAT` |
-| `applicant.agreedAt`의 형식이 다르거나, 없는 날짜·시각이거나, 연도가 범위 밖 | `applicant.agreedAt` / `FORMAT` |
+| `applicant.agreedAt`의 형식이 다르거나, 소수초가 4자리 이상이거나, 없는 날짜·시각이거나, 연도가 범위 밖 | `applicant.agreedAt` / `FORMAT` |
 | `product.linkUrl`이 `http://`·`https://` 주소가 아님 | `product.linkUrl` / `FORMAT` |
 | 칸에 NUL 문자가 있음 | 그 칸 / `FORMAT` |
 | 새 신청에서 `companyId`가 UUID 형식이 아니거나, 없는 등록이거나, 다른 연동 서비스의 등록이거나, 1.2 때 받은 번호 | `companyId` / `INVALID` |
@@ -843,7 +842,7 @@ curl "$MODUCERTI_API_BASE/partner/v1/applications?limit=1&after=<nextAfter>" \
 | `externalOrderIds`·`after`에 NUL 문자가 있음 | 그 쿼리 / `FORMAT` |
 | `limit`이 숫자 1~6자리가 아님 | `limit` / `FORMAT` |
 | `state`가 `open`이 아님 | `state` / `ONE_OF` |
-| 묶음·목록에서 `updatedSince` 문자열이 2-2에 적힌 형식과 다름 | `updatedSince` / `FORMAT` |
+| 묶음·목록에서 `updatedSince` 문자열이 2-2에 적힌 형식과 다름(소수초 4자리 이상 포함) | `updatedSince` / `FORMAT` |
 | 목록에서만 `updatedSince`의 연도가 범위를 벗어나거나 실제로 없는 날짜·시각임 | `updatedSince` / `FORMAT` |
 
 ### 7-4. 오류가 겹칠 때 어느 것이 먼저인가 (인증 신청)
@@ -868,4 +867,4 @@ curl "$MODUCERTI_API_BASE/partner/v1/applications?limit=1&after=<nextAfter>" \
 | 1.1 | 2026-11-21 | 등록 `status`가 세 가지가 되었습니다(3-3·3-4). **버전 1.0의 `review_required`는 `certificate_required`로 이름이 바뀌었습니다**(뜻은 같음). 새 상태 `on_hold`("확인 필요")가 추가되었고, `on_hold`일 때만 `holdReason`(`COMPANY_UNAVAILABLE`·`ACCOUNT_UNAVAILABLE`)과 고정 `message`가 응답에 실립니다. 같은 요청을 다시 보내도 처리하지 않고 같은 값을 돌려주며, 등록 확인(3-7)도 같은 값입니다. 성공 응답에 `statusCode`(정수 200)가 있음을 OpenAPI 필수 칸으로 명시했습니다. 사업자등록증을 실어 보낸 등록이 기존 승인 업체에 이어져 `registered`로 끝날 때, 또는 담당자가 `on_hold`를 풀면서 기존 업체에 이어 줄 때, 그 업체에 신청자의 직원 정보가 없으면 승인 대기 직원으로 가입 요청됩니다(`certificate_required`는 업체를 이어 붙이지 않음, 3-6)(1.2에서 바뀜). 인증 신청은 `registered`여도 신청 때 다시 확인에서 막히면 `409`이고, `certificate_required`·`on_hold` 등록으로 신청하면 `409` `MEMBER_REVIEW_REQUIRED`입니다(4-5). 가입 상태 변경 알림(웹훅)은 추후 제공 예정이며 그 전에는 등록 확인으로 확인합니다. 등록 문의는 `memberId`로, 오류 응답(신청 `409` 등)을 받았다면 그 응답의 `traceId`도 함께 보내 주세요 |
 | 1.1.1 | 2026-11-23 | 규격은 그대로이고 설명만 고쳤습니다. 업체 계정에서 발급한 키는 그 업체가 승인 상태가 아닌 동안 `401` `OPEN_API_KEY_INVALID`이고 업체가 다시 승인되면 같은 키가 통하며, 업체가 삭제되면 키가 폐기되어 새로 발급받아야 합니다(2-1·7-2). 3-6의 회원 상태 설명에서 모두의인증에 없는 "가입 대기"를 뺐습니다 |
 | 1.2 | 2026-11-24 | 규격은 그대로이고 동작 설명만 바뀌었습니다. 연동 등록으로는 모두의인증 업체 직원 가입 요청이 생기지 않습니다(3-6). 버전 1.1의 '승인 대기 직원' 설명은 더 이상 맞지 않습니다. 새 업체를 만들어도 신청하신 분이 첫 마스터가 되지 않고(직원 없는 업체), 같은 사업자등록번호의 업체가 한 곳뿐이고 그 업체가 승인된 일반 업체일 때 신청만 그 업체로 이어집니다(신청 때 업체 상태를 다시 확인해 통과하지 못하면 `409`). 고객이 모두의인증 웹에서 직접 소속을 신청하면 그 업체의 마스터가 승인하고, 마스터가 없으면 모두의인증 담당자가 승인합니다 |
-| 2.0 | 2026-12-09 | **1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.** 업체만 등록합니다: `/partner/v1/members` → `/partner/v1/companies`, `memberId` → `companyId`(연동 서비스 + 사업자등록번호마다 하나), 등록의 `member` 칸 삭제, `holdReason`의 `ACCOUNT_UNAVAILABLE` 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`입니다. 인증 신청에 `applicant`(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`. 조회는 주문 번호로만 합니다: 건별 `/partner/v1/applications/by-order` 추가, `/partner/v1/applications/{applicationId}` 삭제, `?ids=` 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절). 등록 확인의 `status`에는 `rejected`(반려)가 있고 이때 반려 사유 코드 `rejectionReason`이 함께 내려갑니다. 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(3-4·3-5·3-7) |
+| 2.0 | 2026-12-09 | **1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.** 업체만 등록합니다: `/partner/v1/members` → `/partner/v1/companies`, `memberId` → `companyId`(연동 서비스 + 사업자등록번호마다 하나), 등록의 `member` 칸 삭제, `holdReason`의 `ACCOUNT_UNAVAILABLE` 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`입니다. 인증 신청에 `applicant`(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`. 조회는 주문 번호로만 합니다: 건별 `/partner/v1/applications/by-order` 추가, `/partner/v1/applications/{applicationId}` 삭제, `?ids=` 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절). 등록 확인의 `status`에는 `rejected`(반려)가 있고 이때 반려 사유 코드 `rejectionReason`이 함께 내려갑니다. 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(3-4·3-5·3-7). **업체 등록에는 사업자등록증 파일이 필수입니다**(없으면 `400` `VALIDATION_FAILED`). 1.2의 `certificate_required`(파일 없이 접수해 두는 보류 경로)는 없어져서 등록 `status`는 `registered`·`on_hold`(등록 확인에서는 `rejected` 포함)입니다. 시각 입력(`agreedAt`·`updatedSince`)의 소수초는 3자리(밀리초)까지만 받고, 신청자 이메일의 따옴표 앞부분(`"..."@...`)은 `FORMAT`으로 거절합니다(2-2·4-2) |

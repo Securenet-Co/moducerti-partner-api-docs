@@ -34,7 +34,7 @@
         <li class="toc-l3"><a href="#s3-1">3-1. 요청 모양</a></li>
         <li class="toc-l3"><a href="#s3-2">3-2. data JSON 칸</a></li>
         <li class="toc-l3"><a href="#s3-3">3-3. 응답 (200)</a></li>
-        <li class="toc-l3"><a href="#s3-4">3-4. 상태 네 가지</a></li>
+        <li class="toc-l3"><a href="#s3-4">3-4. 상태 세 가지</a></li>
         <li class="toc-l3"><a href="#s3-5">3-5. 같은 등록을 다시 보내면</a></li>
         <li class="toc-l3"><a href="#s3-6">3-6. 업체는 이렇게 처리됩니다</a></li>
         <li class="toc-l3"><a href="#s3-7">3-7. 등록 확인 — GET /partner/v1/companies/{companyId}</a></li>
@@ -70,7 +70,7 @@
 <p><strong>버전 2.0 · 2026-12-09</strong>
 연동사 서비스에서 모두의인증으로 업체를 등록하고, 인증 신청을 보내고, 진행 상태를 조회하는 API 규격입니다.
 같은 버전의 OpenAPI 파일(<code>openapi.yaml</code>)과 내용이 같습니다. 버전마다 달라진 점은 맨 아래 8절 변경 이력에 있습니다. 문서 버전과 API 주소의 버전(<code>/partner/v1</code>)은 따로 매깁니다.</p>
-<p><strong>버전 2.0에서 달라진 것</strong>: 업체만 등록하고, 인증 신청마다 신청자와 동의 값을 싣고, 신청 조회는 연동사가 정한 주문 번호(<code>externalOrderId</code>)로만 합니다. 조회 응답에 견적·발급 문서·필요 서류·샘플 보낼 곳이 더해졌고 발급 문서를 내려받을 수 있습니다.</p>
+<p><strong>버전 2.0에서 달라진 것</strong>: 업체만 등록하고(사업자등록증 파일이 필수입니다), 인증 신청마다 신청자와 동의 값을 싣고, 신청 조회는 연동사가 정한 주문 번호(<code>externalOrderId</code>)로만 합니다. 조회 응답에 견적·발급 문서·필요 서류·샘플 보낼 곳이 더해졌고 발급 문서를 내려받을 수 있습니다.</p>
 <p><strong>1.2에서 옮겨 오는 곳</strong>: 2.0은 1.2의 주소·등록 번호·신청 형식을 쓰지 않습니다. 업체를 <strong>다시 등록</strong>해 새 <code>companyId</code>를 받아 주세요(8절). 1.2 때 접수한 신청은 주문 번호 조회와 목록(5절)으로 계속 볼 수 있습니다.</p>
 </blockquote>
 <h2 id="s1">1. 개요</h2>
@@ -153,7 +153,7 @@
 </tr>
 <tr>
 <td>시각 입력 형식</td>
-<td><code>YYYY-MM-DDTHH:mm:ss</code> + (선택) 소수초 1~9자리 + <strong><code>Z</code> 또는 <code>±HH:mm</code></strong> (예: <code>2026-11-19T06:30:00Z</code>, <code>2026-11-19T15:30:00+09:00</code>). 맞지 않으면 그 칸·쿼리의 <code>FORMAT</code> 오류입니다. 달력에 없는 날짜·시각과 연도 범위(1900~2200)를 검사하는지는 칸마다 다릅니다(2-4)</td>
+<td><code>YYYY-MM-DDTHH:mm:ss</code> + (선택) 소수초 1~3자리(밀리초까지) + <strong><code>Z</code> 또는 <code>±HH:mm</code></strong> (예: <code>2026-11-19T06:30:00Z</code>, <code>2026-11-19T15:30:00+09:00</code>). 소수초가 4자리 이상이거나 형식이 맞지 않으면 그 칸·쿼리의 <code>FORMAT</code> 오류입니다. 달력에 없는 날짜·시각과 연도 범위(1900~2200)를 검사하는지는 칸마다 다릅니다(2-4)</td>
 </tr>
 <tr>
 <td><code>data</code>의 문자열</td>
@@ -211,7 +211,7 @@
 </thead>
 <tbody><tr>
 <td>요청 모양</td>
-<td><code>multipart/form-data</code> — <code>data</code> + 사업자등록증 파일(선택, 1개)</td>
+<td><code>multipart/form-data</code> — <code>data</code> + 사업자등록증 파일(필수, 1개)</td>
 <td><code>multipart/form-data</code> — <code>data</code> + 사진(필수, 1~5장)</td>
 <td>GET, 쿼리</td>
 </tr>
@@ -223,7 +223,7 @@
 </tr>
 <tr>
 <td>같은 요청을 다시 보내면</td>
-<td>같은 연동 서비스 + 같은 사업자등록번호면 같은 등록입니다. 다른 칸이나 파일이 달라도 바꾸지 않고 처음 <code>companyId</code>를 돌려줍니다. <code>on_hold</code>는 다시 보내도 처리하지 않고 같은 값을 돌려줍니다. 새로 처리하는 예외(<code>certificate_required</code>·<code>rejected</code> 등)는 3-5에 있습니다</td>
+<td>같은 연동 서비스 + 같은 사업자등록번호면 같은 등록입니다. 다른 칸이나 파일이 달라도 바꾸지 않고 처음 <code>companyId</code>를 돌려줍니다. <code>on_hold</code>는 다시 보내도 처리하지 않고 같은 값을 돌려줍니다. 새로 처리하는 예외(이어진 업체가 삭제된 등록, <code>rejected</code>)는 3-5에 있습니다</td>
 <td>같은 연동 서비스 + 같은 <code>externalOrderId</code>면 같은 신청입니다. 같은 내용이면 처음 응답, 다른 내용이면 <code>409</code>입니다(4-4)</td>
 <td>읽기 전용입니다</td>
 </tr>
@@ -238,7 +238,7 @@
 <h3 id="s3-x1">업체 등록 — <code>POST /partner/v1/companies</code></h3>
 <p>업체를 모두의인증에 <strong>한 번</strong> 등록합니다. 응답의 <code>companyId</code>를 저장해 두셨다가 인증 신청(4절)에 실어 주세요. 업체 등록에는 사람(담당자·신청자) 칸이 없습니다. 신청자는 인증 신청마다 보냅니다(4-2).</p>
 <h3 id="s3-1">3-1. 요청 모양</h3>
-<p><code>Content-Type: multipart/form-data</code>로, 부분(part)을 최대 두 개 보냅니다.</p>
+<p><code>Content-Type: multipart/form-data</code>로, 부분(part)을 두 개 보냅니다.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -257,14 +257,14 @@
 <tr>
 <td><code>businessRegistrationCertificate</code></td>
 <td>파일</td>
-<td>선택(아래)</td>
+<td>필수</td>
 <td>사업자등록증 파일 <strong>1개</strong>. PDF·JPG·PNG, <strong>10MB(10,485,760바이트) 이하</strong>. 형식은 파일 이름·<code>Content-Type</code>이 아니라 <strong>파일 내용</strong>으로 확인합니다</td>
 </tr>
 </tbody></table></div>
 <ul>
 <li>이 두 부분 말고 다른 부분은 보내지 마세요(있으면 <code>400</code>, 7-3).</li>
 <li><code>data</code>는 <strong>UTF-8 바이트 기준 64KiB(65,536바이트) 이하</strong>입니다(글자 수가 아님 — 한글은 한 글자가 3바이트).</li>
-<li>사업자등록증을 보내지 않으면 등록은 접수되지만 <code>certificate_required</code> 상태로 멈춥니다(3-4).</li>
+<li>사업자등록증 파일은 <strong>반드시</strong> 실어 보내야 합니다. 파일이 없으면 업체를 확인하기 전에 <code>400</code> <code>VALIDATION_FAILED</code>(<code>businessRegistrationCertificate</code> / <code>REQUIRED</code>)이고, 등록은 만들어지지 않습니다(7-3).</li>
 </ul>
 <h3 id="s3-2">3-2. <code>data</code> JSON 칸</h3>
 <div class="table-wrap"><table>
@@ -319,7 +319,7 @@
 <p><code>company</code>, <code>agreements</code>는 각각 통째로 필수인 객체입니다. 빠지면 <code>400</code>입니다.</p>
 <ul>
 <li>길이·필수 검사는 <strong>앞뒤 공백을 지운 뒤</strong> 합니다. 공백뿐인 필수 칸은 <code>REQUIRED</code>입니다.</li>
-<li><code>agreements.agreedAt</code>은 형식이 맞아도 달력에 없는 날짜·시각(2월 30일, 25시 등)이거나 연도가 1900~2200 밖이면 <code>FORMAT</code>입니다.</li>
+<li><code>agreements.agreedAt</code>은 소수초가 4자리 이상이거나, 형식이 맞아도 달력에 없는 날짜·시각(2월 30일, 25시 등)이거나 연도가 1900~2200 밖이면 <code>FORMAT</code>입니다.</li>
 <li>함께 드리는 OpenAPI 파일은 칸 이름·종류·길이·필수 여부를 담지만, 위 두 규칙과 <code>data</code>의 바이트 상한까지는 표현하지 못합니다. 최종 판단은 서버가 합니다.</li>
 <li><code>company.businessRegistrationNumber</code>는 다른 칸과 다르게 정리합니다. 하이픈과 공백(전각 공백 포함)을 자리와 상관없이 지운 뒤 숫자 10자리인지 봅니다. 폭 없는 공백은 지우지 않으므로, 가장자리에 있어도 <code>FORMAT</code>으로 거절됩니다.</li>
 </ul>
@@ -344,7 +344,7 @@
 </tr>
 <tr>
 <td><code>status</code></td>
-<td><code>registered</code>, <code>certificate_required</code>, <code>on_hold</code> 중 하나 (3-4)</td>
+<td><code>registered</code>, <code>on_hold</code> 중 하나 (3-4)</td>
 </tr>
 <tr>
 <td><code>registeredAt</code></td>
@@ -361,7 +361,7 @@
 </tbody></table></div>
 <ul>
 <li><code>statusCode</code>(정수 <code>200</code>)는 모든 성공 응답에 붙는 칸입니다(2-2). OpenAPI 파일에서도 필수 칸입니다.</li>
-<li><code>holdReason</code>·<code>message</code>는 <code>status</code>가 <code>on_hold</code>일 때만 있고, <code>registered</code>·<code>certificate_required</code>에는 이 두 칸이 없습니다.</li>
+<li><code>holdReason</code>·<code>message</code>는 <code>status</code>가 <code>on_hold</code>일 때만 있고, <code>registered</code>에는 이 두 칸이 없습니다.</li>
 </ul>
 <p><code>on_hold</code>일 때의 응답 예:</p>
 <pre><code class="language-json">{
@@ -373,7 +373,7 @@
   &quot;message&quot;: &quot;모두의인증이 회사 정보를 확인하고 있습니다&quot;
 }
 </code></pre>
-<h3 id="s3-4">3-4. 상태 네 가지</h3>
+<h3 id="s3-4">3-4. 상태 세 가지</h3>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -386,11 +386,6 @@
 <td><code>registered</code></td>
 <td>등록이 끝났습니다. 인증 신청 때 이어진 업체를 다시 확인하며, 그 확인을 통과하면 신청을 받습니다(통과하지 못하면 <code>409</code>, 4-5)</td>
 <td>없음</td>
-</tr>
-<tr>
-<td><code>certificate_required</code></td>
-<td><strong>사업자등록증 파일이 없어</strong> 등록이 멈춰 있습니다</td>
-<td>같은 사업자등록번호로, 이번에는 사업자등록증을 실어 다시 보내 주세요. 같은 <code>companyId</code>로 이어서 처리됩니다</td>
 </tr>
 <tr>
 <td><code>on_hold</code> (&quot;확인 필요&quot;)</td>
@@ -406,11 +401,11 @@
 <ul>
 <li><code>on_hold</code>의 <code>holdReason</code>은 <code>COMPANY_UNAVAILABLE</code> 하나이고, 고정 <code>message</code>는 &quot;모두의인증이 회사 정보를 확인하고 있습니다&quot;입니다.</li>
 <li>모두의인증에 이미 있는 업체의 구체적인 상태는 응답에 나오지 않습니다.</li>
-<li><code>rejected</code>는 등록 확인(3-7)에서만 나옵니다. 등록 응답(3-3)의 <code>status</code>는 <code>registered</code>·<code>certificate_required</code>·<code>on_hold</code> 중 하나입니다.</li>
-<li><code>rejected</code>에는 <code>holdReason</code>·<code>message</code>가 없습니다. <code>rejectionReason</code> 코드 1개만 내려가며, 내부 자유 메모는 응답에 담지 않습니다.</li>
+<li><code>rejected</code>는 등록 확인(3-7)에서만 나옵니다. 등록 응답(3-3)의 <code>status</code>는 <code>registered</code>·<code>on_hold</code> 중 하나입니다.</li>
+<li><code>rejected</code>에는 <code>holdReason</code>·<code>message</code>가 없습니다. 반려 사유는 정해진 코드(<code>rejectionReason</code>) 1개만 내려갑니다.</li>
 <li>담당자가 확인을 끝내면 <code>status</code>가 <code>registered</code> 또는 <code>rejected</code>로 바뀌고 <code>statusChangedAt</code>(3-7)이 그 시각이 됩니다. <strong>등록 상태 변경 알림(웹훅)은 추후 제공 예정입니다. 그 전에는 등록 확인 조회(<code>GET /partner/v1/companies/{companyId}</code>)로 확인해 주세요.</strong></li>
-<li><code>certificate_required</code>가 풀리는 길은 &quot;사업자등록증을 실어 다시 보내기&quot; 하나이고, <code>on_hold</code>가 풀리는 길은 담당자 확인 하나입니다.</li>
-<li>모두의인증 담당자는 <code>certificate_required</code>·<code>on_hold</code> 등록을 반려할 수 있습니다. 반려(<code>rejected</code>)된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다.</li>
+<li><code>on_hold</code>가 풀리는 길은 담당자 확인 하나입니다.</li>
+<li>모두의인증 담당자는 <code>on_hold</code> 등록을 반려할 수 있습니다. 다만 이미 인증 신청이 연결된 적 있는 등록은 반려 대상에서 제외되어 반려되지 않습니다. 반려(<code>rejected</code>)된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다.</li>
 </ul>
 <p><strong><code>rejectionReason</code> — 반려 사유 코드</strong></p>
 <p>등록 확인(3-7)의 <code>status</code>가 <code>rejected</code>일 때만 있습니다.</p>
@@ -431,7 +426,7 @@
 </tr>
 <tr>
 <td><code>CERTIFICATE_INVALID</code></td>
-<td>사업자등록증 파일을 확인할 수 없음</td>
+<td>사업자등록증 내용을 확인할 수 없음</td>
 </tr>
 <tr>
 <td><code>DUPLICATE_REQUEST</code></td>
@@ -446,12 +441,11 @@
 <ul>
 <li><strong>같은 연동 서비스 + 같은 사업자등록번호</strong>면 같은 등록으로 봅니다. 기준은 키 값이 아니라 키가 속한 연동 서비스라서, 키를 바꿔 발급받아도 같은 등록으로 이어집니다. 사업자등록번호는 하이픈·공백을 지운 숫자로 비교합니다.</li>
 <li>같은 등록이면 처음 받은 <code>companyId</code>와 지금 <code>status</code>를 그대로 돌려주고, 다른 칸이나 파일이 달라도 바꾸지 않습니다. 응답이 끊겨 결과를 모를 때는 그대로 다시 보내셔도 됩니다.</li>
-<li>다시 보낸 요청도 <strong>3-1·3-2 규칙을 모두 통과해야</strong> 같은 등록으로 확인합니다. 규칙에 맞지 않으면 기존 등록과 상관없이 입력 오류는 <code>400</code> <code>VALIDATION_FAILED</code>, 사업자등록증 파일 크기 초과는 <code>413</code> <code>FILE_TOO_LARGE</code>입니다.</li>
+<li>다시 보낸 요청도 <strong>3-1·3-2 규칙을 모두 통과해야</strong> 같은 등록으로 확인합니다. 규칙에 맞지 않으면 기존 등록과 상관없이 입력 오류(사업자등록증 파일이 없는 경우 포함)는 <code>400</code> <code>VALIDATION_FAILED</code>, 사업자등록증 파일 크기 초과는 <code>413</code> <code>FILE_TOO_LARGE</code>입니다.</li>
 <li><code>on_hold</code>인 등록을 같은 사업자등록번호로 다시 보내면 처리하지 않고 지금 상태(<code>on_hold</code>, 같은 <code>holdReason</code>·<code>message</code>)를 그대로 돌려줍니다. 파일을 실어도 저장하지 않습니다.</li>
-<li>예외는 셋입니다. 이 경우 같은 <code>companyId</code>에서, 다시 보낸 요청의 내용(필수 칸을 갖춘 <code>data</code>, 그리고 실었다면 사업자등록증)으로 처음부터 새로 처리하고, 결과는 <code>registered</code>·<code>certificate_required</code>·<code>on_hold</code> 중 하나입니다.<ol>
-<li>처음 등록이 <code>certificate_required</code>(파일 없음)였고, 사업자등록증을 실어 다시 보낸 경우.</li>
-<li><code>registered</code>인데 그 등록에 이어져 있던 업체가 모두의인증에서 삭제된 경우. 파일 없이 보내면 <code>certificate_required</code>로 돌아갑니다. 업체가 삭제된 것이 아니라 비활성이 된 경우에는 다시 처리하지 않습니다.</li>
-<li>반려(<code>rejected</code>)된 등록을 다시 보낸 경우. 사업자등록증은 처음 등록처럼 <strong>선택</strong>입니다. 파일 없이 보내면 <code>certificate_required</code>, 실어 보내면 <code>registered</code> 또는 <code>on_hold</code>가 됩니다. <code>registeredAt</code>과 <code>statusChangedAt</code>은 새 등록 시각으로 갱신되고 이전 <code>rejectionReason</code>은 사라집니다.</li>
+<li>예외는 둘입니다. 이 경우 같은 <code>companyId</code>에서, 다시 보낸 요청의 내용(필수 칸을 갖춘 <code>data</code>와 사업자등록증 파일)으로 처음부터 새로 처리하고, 결과는 <code>registered</code> 또는 <code>on_hold</code>입니다.<ol>
+<li><code>registered</code>인데 그 등록에 이어져 있던 업체가 모두의인증에서 삭제된 경우. 업체가 삭제된 것이 아니라 비활성이 된 경우에는 다시 처리하지 않습니다.</li>
+<li>반려(<code>rejected</code>)된 등록을 다시 보낸 경우. 사업자등록증은 처음 등록처럼 <strong>필수</strong>입니다. <code>registeredAt</code>과 <code>statusChangedAt</code>은 새 등록 시각으로 갱신되고 이전 <code>rejectionReason</code>은 사라집니다.</li>
 </ol>
 </li>
 <li>새로 처리하는 요청이라, 연동 서비스가 지금 새 등록을 받을 수 없는 상태면 <code>403</code> <code>PARTNER_UNAVAILABLE</code>입니다(이미 처리가 끝난 등록을 그대로 다시 보낸 경우는 처음 결과를 돌려줍니다).</li>
@@ -459,8 +453,8 @@
 </ul>
 <h3 id="s3-6">3-6. 업체는 이렇게 처리됩니다</h3>
 <ul>
-<li><strong>업체</strong>: 같은 사업자등록번호의 업체가 없으면 보내 주신 정보와 사업자등록증으로 새로 만듭니다(삭제된 업체는 없는 것으로 봅니다). 같은 사업자등록번호의 업체가 한 곳뿐이고 그 업체가 승인된 일반 업체이면(사업자등록증을 실어 보낸 경우) 그 업체로 이어지며, 기존 업체의 정보는 바꾸지 않습니다.</li>
-<li>업체가 미승인·비활성·시연이거나 같은 사업자등록번호의 업체가 여럿이면 <code>on_hold</code>(<code>COMPANY_UNAVAILABLE</code>)입니다. 사업자등록증이 없는 등록(<code>certificate_required</code>)은 업체를 이어 붙이지 않습니다.</li>
+<li><strong>업체</strong>: 같은 사업자등록번호의 업체가 없으면 보내 주신 정보와 사업자등록증으로 새로 만듭니다(삭제된 업체는 없는 것으로 봅니다). 같은 사업자등록번호의 업체가 한 곳뿐이고 그 업체가 승인된 일반 업체이면 그 업체로 이어지며, 기존 업체의 정보는 바꾸지 않습니다.</li>
+<li>업체가 미승인·비활성·시연이거나 같은 사업자등록번호의 업체가 여럿이면 <code>on_hold</code>(<code>COMPANY_UNAVAILABLE</code>)입니다.</li>
 <li><strong>사람</strong>: 업체 등록과 인증 신청은 모두의인증 고객 계정을 찾지도 만들지도 않습니다. 업체 직원 가입도 생기지 않고, 업체 마스터에게 알리지도 않습니다. 새로 만든 업체에는 직원이 없습니다.<ul>
 <li>신청자가 모두의인증 웹에서 접수를 보려면, 직접 가입해 그 업체에 소속을 신청해야 합니다. 그 업체의 마스터가 승인하며, 승인할 마스터가 없으면 모두의인증 담당자가 승인합니다.</li>
 <li>이미 있는 업체에 이어진 경우, 그 업체의 승인된 직원은 모두의인증 웹에서 연동으로 접수한 신청(제품·사진)을 보고, 메모를 고치거나 취소할 수 있습니다. 취소는 조회의 <code>status</code>에 반영됩니다(5-4).</li>
@@ -501,7 +495,7 @@
 </tr>
 <tr>
 <td><code>status</code></td>
-<td><code>registered</code>, <code>certificate_required</code>, <code>on_hold</code>, <code>rejected</code> 중 하나 (3-4)</td>
+<td><code>registered</code>, <code>on_hold</code>, <code>rejected</code> 중 하나 (3-4)</td>
 </tr>
 <tr>
 <td><code>holdReason</code>, <code>message</code></td>
@@ -530,6 +524,7 @@
 </code></pre>
 <ul>
 <li><code>data</code>는 <strong><code>--form-string</code></strong> 으로 보내 주세요. curl의 <code>-F &#39;data=…&#39;</code>는 값 안에 <code>;</code>가 있으면 그 뒤를 잘라 보냅니다(업체명·주소에 <code>;</code>가 들어가면 깨진 JSON이 되어 <code>400</code>이 됩니다).</li>
+<li>사업자등록증 파일(<code>businessRegistrationCertificate</code>)은 빼지 말고 꼭 실어 주세요(3-1).</li>
 <li>위 값은 형식에 맞는 시험용 자리 값입니다. 같은 사업자등록번호로 다시 보내면 3-5대로 같은 등록이 돌아오니, 새 등록을 시험할 때는 사업자등록번호를 바꿔 주세요.</li>
 </ul>
 <p>등록 확인은 위 등록 응답에서 받은 <code>companyId</code>를 경로에 넣어 부릅니다(아래 <code>&lt;companyId&gt;</code> 자리).</p>
@@ -642,8 +637,8 @@
 <p><code>applicant</code>, <code>product</code>는 각각 통째로 필수인 객체입니다. 빠지면 <code>400</code>입니다.</p>
 <ul>
 <li>길이·필수 검사는 <strong>앞뒤 공백을 지운 뒤</strong> 합니다. 공백뿐인 필수 칸은 <code>REQUIRED</code>입니다.</li>
-<li><code>applicant.name</code>·<code>applicant.email</code>이 50자를 넘으면 <code>400</code> <code>VALIDATION_FAILED</code>(<code>MAX_LENGTH</code>)입니다. 이메일은 소문자로 바꾼 값도 50자 이하여야 합니다. 이메일 형식이 아니면 <code>FORMAT</code>입니다.</li>
-<li><code>applicant.agreedAt</code>은 형식이 맞아도 달력에 없는 날짜·시각이거나 연도가 1900~2200 밖이면 <code>FORMAT</code>입니다.</li>
+<li><code>applicant.name</code>·<code>applicant.email</code>이 50자를 넘으면 <code>400</code> <code>VALIDATION_FAILED</code>(<code>MAX_LENGTH</code>)입니다. 이메일은 소문자로 바꾼 값도 50자 이하여야 합니다. 이메일 형식이 아니면 <code>FORMAT</code>입니다. 일반 주소와 <code>@</code> 앞에 한글을 쓴 주소는 받지만, <code>@</code> 앞부분을 따옴표로 감싼 주소(<code>&quot;...&quot;@example.com</code> 꼴)는 받지 않습니다(<code>FORMAT</code>).</li>
+<li><code>applicant.agreedAt</code>은 소수초가 4자리 이상이거나, 형식이 맞아도 달력에 없는 날짜·시각이거나 연도가 1900~2200 밖이면 <code>FORMAT</code>입니다.</li>
 <li>신청자 정보와 동의 값은 조회 응답에 싣지 않습니다. 접수 뒤의 연락은 모두의인증 담당자가 직접 합니다. 접수한 신청의 신청자를 바꾸는 API는 없습니다. 바꿔야 하면 모두의인증에 문의해 주세요.</li>
 <li>제품명·모델명·링크·메모는 모두의인증 담당자가 상담·견적 때 참고하는 정보입니다.</li>
 <li>함께 드리는 OpenAPI 파일은 칸 이름·종류·길이·필수 여부를 담지만, 공백 처리와 <code>data</code>의 바이트 상한까지는 표현하지 못합니다. 최종 판단은 서버가 합니다.</li>
@@ -720,7 +715,7 @@
 </tr>
 <tr>
 <td><code>409</code> <code>COMPANY_REVIEW_REQUIRED</code></td>
-<td>이 <code>companyId</code>의 등록으로는 지금 신청을 접수할 수 없습니다. 등록 상태가 <code>certificate_required</code>·<code>on_hold</code>·<code>rejected</code>인 경우, 그리고 <code>registered</code>여도 신청 때 다시 확인에서 이어진 업체를 받을 수 없는 경우(삭제·비활성·미승인·시연 등)입니다</td>
+<td>이 <code>companyId</code>의 등록으로는 지금 신청을 접수할 수 없습니다. 등록 상태가 <code>on_hold</code>·<code>rejected</code>인 경우, 그리고 <code>registered</code>여도 신청 때 다시 확인에서 이어진 업체를 받을 수 없는 경우(삭제·비활성·미승인·시연 등)입니다</td>
 <td>아래 설명대로 <code>GET</code>으로 등록 <code>status</code>를 확인해 주세요. 문의하실 때는 <code>companyId</code>와 **이 <code>409</code> 응답의 <code>traceId</code>**를 함께 보내 주세요</td>
 </tr>
 <tr>
@@ -737,10 +732,9 @@
 <ul>
 <li><code>409</code> <code>COMPANY_REVIEW_REQUIRED</code>는 같은 요청을 자동으로 다시 보내도 풀리지 않습니다. 자동으로 다시 시도하지 마세요.</li>
 <li>먼저 <code>GET /partner/v1/companies/{companyId}</code>(3-7)로 등록 <code>status</code>를 확인해 주세요.<ul>
-<li><code>certificate_required</code>이면 사업자등록증을 실어 등록을 다시 보낸 뒤 신청해 주세요.</li>
 <li><code>on_hold</code>이면 <code>message</code>를 고객에게 보여 주세요. 담당자 확인이 끝나기 전에는 신청을 받을 수 없습니다.</li>
 <li><code>rejected</code>(반려)이면 같은 사업자등록번호로 업체 등록을 다시 보낸 뒤, 등록이 <code>registered</code>가 되면 신청해 주세요.</li>
-<li><code>registered</code>인데 <code>409</code>가 이어지면, 이어졌던 업체가 삭제된 경우에 한해 같은 등록을 사업자등록증과 함께 다시 보내면 새로 처리됩니다(3-5). 비활성이 된 경우는 다시 보내도 처음 값 그대로입니다.</li>
+<li><code>registered</code>인데 <code>409</code>가 이어지면, 이어졌던 업체가 삭제된 경우에 한해 같은 등록을 사업자등록증 파일과 함께 다시 보내면 새로 처리됩니다(3-5). 비활성이 된 경우는 다시 보내도 처음 값 그대로입니다.</li>
 </ul>
 </li>
 <li>그래도 같으면 <code>companyId</code>와 이 <code>409</code> 응답의 <code>traceId</code>를 함께 보내 문의해 주세요.</li>
@@ -949,7 +943,7 @@
 <tr>
 <td><code>updatedSince</code></td>
 <td>선택</td>
-<td>2-2의 시각 입력 형식. 그 시각 <strong>이후(같은 시각 포함)에 접수되었거나, 상태 기록이 생겼거나, 프로젝트가 더해지거나 빠진</strong> 신청만 돌려줍니다. 겉으로 보이는 <code>status</code>가 같아도 포함될 수 있습니다. <strong>견적·발급 문서·필요 서류만 바뀐 것은 이 기준에 들지 않습니다.</strong> 비교는 밀리초 단위이고 그 미만 자리(소수초 넷째 자리부터)는 버립니다. 그래서 보낸 시각보다 1밀리초 미만 이른 기록이 포함될 수 있습니다</td>
+<td>2-2의 시각 입력 형식(소수초는 3자리까지, 4자리 이상은 <code>400</code> <code>VALIDATION_FAILED</code>(<code>updatedSince</code> / <code>FORMAT</code>)). 그 시각 <strong>이후(같은 시각 포함)에 접수되었거나, 상태 기록이 생겼거나, 프로젝트가 더해지거나 빠진</strong> 신청만 돌려줍니다. 겉으로 보이는 <code>status</code>가 같아도 포함될 수 있습니다. <strong>견적·발급 문서·필요 서류만 바뀐 것은 이 기준에 들지 않습니다.</strong></td>
 </tr>
 </tbody></table></div>
 <pre><code class="language-json">{
@@ -1485,6 +1479,10 @@ curl &quot;$MODUCERTI_API_BASE/partner/v1/applications?limit=1&amp;after=&lt;nex
 <td><code>data</code> / <code>INVALID</code></td>
 </tr>
 <tr>
+<td>사업자등록증 파일이 없음(업체 확인보다 먼저 검사)</td>
+<td><code>businessRegistrationCertificate</code> / <code>REQUIRED</code></td>
+</tr>
+<tr>
 <td>파일 부분이 2개 이상(이름과 상관없이)</td>
 <td><code>businessRegistrationCertificate</code> / <code>INVALID</code></td>
 </tr>
@@ -1578,7 +1576,7 @@ curl &quot;$MODUCERTI_API_BASE/partner/v1/applications?limit=1&amp;after=&lt;nex
 <td><code>externalOrderId</code> / <code>FORMAT</code></td>
 </tr>
 <tr>
-<td><code>applicant.email</code>이 이메일 형식이 아님</td>
+<td><code>applicant.email</code>이 이메일 형식이 아니거나 <code>@</code> 앞부분을 따옴표로 감쌈</td>
 <td><code>applicant.email</code> / <code>FORMAT</code></td>
 </tr>
 <tr>
@@ -1586,7 +1584,7 @@ curl &quot;$MODUCERTI_API_BASE/partner/v1/applications?limit=1&amp;after=&lt;nex
 <td><code>applicant.phone</code> / <code>FORMAT</code></td>
 </tr>
 <tr>
-<td><code>applicant.agreedAt</code>의 형식이 다르거나, 없는 날짜·시각이거나, 연도가 범위 밖</td>
+<td><code>applicant.agreedAt</code>의 형식이 다르거나, 소수초가 4자리 이상이거나, 없는 날짜·시각이거나, 연도가 범위 밖</td>
 <td><code>applicant.agreedAt</code> / <code>FORMAT</code></td>
 </tr>
 <tr>
@@ -1643,7 +1641,7 @@ curl &quot;$MODUCERTI_API_BASE/partner/v1/applications?limit=1&amp;after=&lt;nex
 <td><code>state</code> / <code>ONE_OF</code></td>
 </tr>
 <tr>
-<td>묶음·목록에서 <code>updatedSince</code> 문자열이 2-2에 적힌 형식과 다름</td>
+<td>묶음·목록에서 <code>updatedSince</code> 문자열이 2-2에 적힌 형식과 다름(소수초 4자리 이상 포함)</td>
 <td><code>updatedSince</code> / <code>FORMAT</code></td>
 </tr>
 <tr>
@@ -1701,7 +1699,7 @@ curl &quot;$MODUCERTI_API_BASE/partner/v1/applications?limit=1&amp;after=&lt;nex
 <tr>
 <td>2.0</td>
 <td>2026-12-09</td>
-<td><strong>1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.</strong> 업체만 등록합니다: <code>/partner/v1/members</code> → <code>/partner/v1/companies</code>, <code>memberId</code> → <code>companyId</code>(연동 서비스 + 사업자등록번호마다 하나), 등록의 <code>member</code> 칸 삭제, <code>holdReason</code>의 <code>ACCOUNT_UNAVAILABLE</code> 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 <code>404</code>, 새 신청에서 <code>400</code>입니다. 인증 신청에 <code>applicant</code>(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 <code>MEMBER_NOT_FOUND</code> → <code>COMPANY_REGISTRATION_NOT_FOUND</code>, <code>MEMBER_REVIEW_REQUIRED</code> → <code>COMPANY_REVIEW_REQUIRED</code>. 조회는 주문 번호로만 합니다: 건별 <code>/partner/v1/applications/by-order</code> 추가, <code>/partner/v1/applications/{applicationId}</code> 삭제, <code>?ids=</code> 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절). 등록 확인의 <code>status</code>에는 <code>rejected</code>(반려)가 있고 이때 반려 사유 코드 <code>rejectionReason</code>이 함께 내려갑니다. 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(3-4·3-5·3-7)</td>
+<td><strong>1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.</strong> 업체만 등록합니다: <code>/partner/v1/members</code> → <code>/partner/v1/companies</code>, <code>memberId</code> → <code>companyId</code>(연동 서비스 + 사업자등록번호마다 하나), 등록의 <code>member</code> 칸 삭제, <code>holdReason</code>의 <code>ACCOUNT_UNAVAILABLE</code> 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 <code>404</code>, 새 신청에서 <code>400</code>입니다. 인증 신청에 <code>applicant</code>(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 <code>MEMBER_NOT_FOUND</code> → <code>COMPANY_REGISTRATION_NOT_FOUND</code>, <code>MEMBER_REVIEW_REQUIRED</code> → <code>COMPANY_REVIEW_REQUIRED</code>. 조회는 주문 번호로만 합니다: 건별 <code>/partner/v1/applications/by-order</code> 추가, <code>/partner/v1/applications/{applicationId}</code> 삭제, <code>?ids=</code> 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절). 등록 확인의 <code>status</code>에는 <code>rejected</code>(반려)가 있고 이때 반려 사유 코드 <code>rejectionReason</code>이 함께 내려갑니다. 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(3-4·3-5·3-7). <strong>업체 등록에는 사업자등록증 파일이 필수입니다</strong>(없으면 <code>400</code> <code>VALIDATION_FAILED</code>). 1.2의 <code>certificate_required</code>(파일 없이 접수해 두는 보류 경로)는 없어져서 등록 <code>status</code>는 <code>registered</code>·<code>on_hold</code>(등록 확인에서는 <code>rejected</code> 포함)입니다. 시각 입력(<code>agreedAt</code>·<code>updatedSince</code>)의 소수초는 3자리(밀리초)까지만 받고, 신청자 이메일의 따옴표 앞부분(<code>&quot;...&quot;@...</code>)은 <code>FORMAT</code>으로 거절합니다(2-2·4-2)</td>
 </tr>
 </tbody></table></div>
 

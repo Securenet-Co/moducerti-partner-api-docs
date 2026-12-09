@@ -16,12 +16,16 @@ OpenAPI `info.version`: `2.0`
 - 1.2 때 받은 등록 번호는 등록 확인에서 `404`, 새 신청에서 `400`(`companyId` / `INVALID`)입니다.
 - 오류 코드: `MEMBER_NOT_FOUND` → `COMPANY_REGISTRATION_NOT_FOUND`, `MEMBER_REVIEW_REQUIRED` → `COMPANY_REVIEW_REQUIRED`.
 - 등록 확인의 `status`에는 `rejected`(반려)가 있고 이때 반려 사유 코드 `rejectionReason`이 함께 내려갑니다. 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(안내서 3-4·3-5·3-7).
+- 업체 등록에는 사업자등록증 파일(`businessRegistrationCertificate`)이 필수입니다. 파일이 없으면 업체를 확인하기 전에 `400` `VALIDATION_FAILED`(`businessRegistrationCertificate` / `REQUIRED`)이고, 1.2의 `certificate_required`(파일 없이 접수해 두는 보류 경로)는 없어졌습니다. 등록 응답의 `status`는 `registered`·`on_hold`, 등록 확인의 `status`는 `registered`·`on_hold`·`rejected`입니다(안내서 3-1·3-4·3-5).
+- 반려 사유 `CERTIFICATE_INVALID`의 뜻은 "사업자등록증 내용을 확인할 수 없음"입니다. 이미 인증 신청이 연결된 적 있는 등록은 반려 대상에서 제외되어 반려되지 않으며, 반려 사유는 정해진 코드 1개만 내려갑니다(안내서 3-4).
 
 인증 신청
 
 - `memberId` 대신 `companyId`를 싣고, `applicant`(`name`, `email`, `phone`, `agreedAt`, `termsVersion`)가 필수입니다. 이름·이메일은 50자 이하입니다.
 - 직원마다 처음 동의한 시각과 약관 버전을 그 직원의 모든 신청에 반복해 보냅니다(4-2).
 - 재전송의 "같은 내용" 비교에 신청자·동의 값이 들어갑니다.
+- 시각 입력(`agreements.agreedAt`, `applicant.agreedAt`, 조회의 `updatedSince`)은 소수초를 3자리(밀리초)까지만 받습니다. 4자리 이상은 `400` `VALIDATION_FAILED`(`FORMAT`)입니다(안내서 2-2).
+- 신청자 이메일은 일반 주소와 `@` 앞에 한글을 쓴 주소를 받고, `@` 앞부분을 따옴표로 감싼 주소(`"..."@example.com` 꼴)는 `400` `VALIDATION_FAILED`(`FORMAT`)입니다(안내서 4-2).
 
 신청 조회·내려받기
 
