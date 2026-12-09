@@ -40,7 +40,8 @@ paths:
         등록을 다시 보낸 경우에는 그 요청의
         내용(필수 칸을 갖춘 data와 사업자등록증 파일)으로 같은 companyId에서 처음부터 새로 처리하고 결과는 registered 또는 on_hold입니다.
         이 경우 연동 서비스가 새 등록을 받을 수 없는 상태면 403 PARTNER_UNAVAILABLE입니다.
-        이때 registeredAt·statusChangedAt은 새 등록 시각으로 갱신되고 이전 rejectionReason은 사라집니다.
+        삭제된 업체를 다시 등록하면 statusChangedAt만 새 처리 시각으로 갱신되고 registeredAt은 처음 등록 시각 그대로입니다.
+        반려(rejected)된 등록을 다시 등록하면 registeredAt·statusChangedAt이 모두 새 등록 시각으로 갱신되고 이전 rejectionReason은 사라집니다.
 
         status는 두 가지입니다. registered(등록이 끝남. 인증 신청 때 이어진 업체를 다시 확인해 통과하면 접수, 아니면 409),
         on_hold(모두의인증 담당자 확인 중. 이때만 holdReason과 고정 message가
