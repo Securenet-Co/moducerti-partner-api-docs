@@ -348,7 +348,7 @@
 </tr>
 <tr>
 <td><code>registeredAt</code></td>
-<td>처음 등록된 시각</td>
+<td>처음 등록된 시각. 반려(<code>rejected</code>)된 등록을 다시 보낸 경우는 새 등록 시각</td>
 </tr>
 <tr>
 <td><code>holdReason</code></td>
@@ -400,28 +400,58 @@
 <tr>
 <td><code>rejected</code> (반려)</td>
 <td><strong>모두의인증 담당자가 등록을 반려</strong>했습니다. 인증 신청을 받을 수 없습니다(<code>409</code> <code>COMPANY_REVIEW_REQUIRED</code>)</td>
-<td>같은 사업자등록번호로 업체 등록을 다시 보내 주세요. 새로 접수됩니다(3-5)</td>
+<td><code>rejectionReason</code>(아래 표)을 확인해 주세요. 같은 사업자등록번호로 업체 등록을 다시 보내면 새로 접수됩니다(3-5)</td>
 </tr>
 </tbody></table></div>
 <ul>
 <li><code>on_hold</code>의 <code>holdReason</code>은 <code>COMPANY_UNAVAILABLE</code> 하나이고, 고정 <code>message</code>는 &quot;모두의인증이 회사 정보를 확인하고 있습니다&quot;입니다.</li>
 <li>모두의인증에 이미 있는 업체의 구체적인 상태는 응답에 나오지 않습니다.</li>
 <li><code>rejected</code>는 등록 확인(3-7)에서만 나옵니다. 등록 응답(3-3)의 <code>status</code>는 <code>registered</code>·<code>certificate_required</code>·<code>on_hold</code> 중 하나입니다.</li>
-<li><code>rejected</code>에는 <code>holdReason</code>·<code>message</code>가 없고, 반려 사유는 응답에 담지 않습니다.</li>
+<li><code>rejected</code>에는 <code>holdReason</code>·<code>message</code>가 없습니다. <code>rejectionReason</code> 코드 1개만 내려가며, 내부 자유 메모는 응답에 담지 않습니다.</li>
 <li>담당자가 확인을 끝내면 <code>status</code>가 <code>registered</code> 또는 <code>rejected</code>로 바뀌고 <code>statusChangedAt</code>(3-7)이 그 시각이 됩니다. <strong>등록 상태 변경 알림(웹훅)은 추후 제공 예정입니다. 그 전에는 등록 확인 조회(<code>GET /partner/v1/companies/{companyId}</code>)로 확인해 주세요.</strong></li>
 <li><code>certificate_required</code>가 풀리는 길은 &quot;사업자등록증을 실어 다시 보내기&quot; 하나이고, <code>on_hold</code>가 풀리는 길은 담당자 확인 하나입니다.</li>
 <li>모두의인증 담당자는 <code>certificate_required</code>·<code>on_hold</code> 등록을 반려할 수 있습니다. 반려(<code>rejected</code>)된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다.</li>
 </ul>
+<p><strong><code>rejectionReason</code> — 반려 사유 코드</strong></p>
+<p>등록 확인(3-7)의 <code>status</code>가 <code>rejected</code>일 때만 있습니다.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>rejectionReason</code></th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>INVALID_BUSINESS_NUMBER</code></td>
+<td>사업자등록번호를 확인할 수 없음</td>
+</tr>
+<tr>
+<td><code>BUSINESS_CLOSED</code></td>
+<td>휴업 또는 폐업한 업체</td>
+</tr>
+<tr>
+<td><code>CERTIFICATE_INVALID</code></td>
+<td>사업자등록증 파일을 확인할 수 없음</td>
+</tr>
+<tr>
+<td><code>DUPLICATE_REQUEST</code></td>
+<td>중복된 등록 요청</td>
+</tr>
+<tr>
+<td><code>OTHER</code></td>
+<td>그 밖의 사유(모두의인증에 문의)</td>
+</tr>
+</tbody></table></div>
 <h3 id="s3-5">3-5. 같은 등록을 다시 보내면</h3>
 <ul>
 <li><strong>같은 연동 서비스 + 같은 사업자등록번호</strong>면 같은 등록으로 봅니다. 기준은 키 값이 아니라 키가 속한 연동 서비스라서, 키를 바꿔 발급받아도 같은 등록으로 이어집니다. 사업자등록번호는 하이픈·공백을 지운 숫자로 비교합니다.</li>
 <li>같은 등록이면 처음 받은 <code>companyId</code>와 지금 <code>status</code>를 그대로 돌려주고, 다른 칸이나 파일이 달라도 바꾸지 않습니다. 응답이 끊겨 결과를 모를 때는 그대로 다시 보내셔도 됩니다.</li>
 <li>다시 보낸 요청도 <strong>3-1·3-2 규칙을 모두 통과해야</strong> 같은 등록으로 확인합니다. 규칙에 맞지 않으면 기존 등록과 상관없이 입력 오류는 <code>400</code> <code>VALIDATION_FAILED</code>, 사업자등록증 파일 크기 초과는 <code>413</code> <code>FILE_TOO_LARGE</code>입니다.</li>
 <li><code>on_hold</code>인 등록을 같은 사업자등록번호로 다시 보내면 처리하지 않고 지금 상태(<code>on_hold</code>, 같은 <code>holdReason</code>·<code>message</code>)를 그대로 돌려줍니다. 파일을 실어도 저장하지 않습니다.</li>
-<li>예외는 셋입니다. 이 경우 같은 <code>companyId</code>에서, 다시 보낸 요청의 내용(필수 칸을 갖춘 <code>data</code> + 사업자등록증)으로 처음부터 새로 처리하고, 결과는 <code>registered</code>·<code>certificate_required</code>·<code>on_hold</code> 중 하나입니다.<ol>
+<li>예외는 셋입니다. 이 경우 같은 <code>companyId</code>에서, 다시 보낸 요청의 내용(필수 칸을 갖춘 <code>data</code>, 그리고 실었다면 사업자등록증)으로 처음부터 새로 처리하고, 결과는 <code>registered</code>·<code>certificate_required</code>·<code>on_hold</code> 중 하나입니다.<ol>
 <li>처음 등록이 <code>certificate_required</code>(파일 없음)였고, 사업자등록증을 실어 다시 보낸 경우.</li>
 <li><code>registered</code>인데 그 등록에 이어져 있던 업체가 모두의인증에서 삭제된 경우. 파일 없이 보내면 <code>certificate_required</code>로 돌아갑니다. 업체가 삭제된 것이 아니라 비활성이 된 경우에는 다시 처리하지 않습니다.</li>
-<li>반려(<code>rejected</code>)된 등록을 다시 보낸 경우.</li>
+<li>반려(<code>rejected</code>)된 등록을 다시 보낸 경우. 사업자등록증은 처음 등록처럼 <strong>선택</strong>입니다. 파일 없이 보내면 <code>certificate_required</code>, 실어 보내면 <code>registered</code> 또는 <code>on_hold</code>가 됩니다. <code>registeredAt</code>과 <code>statusChangedAt</code>은 새 등록 시각으로 갱신되고 이전 <code>rejectionReason</code>은 사라집니다.</li>
 </ol>
 </li>
 <li>새로 처리하는 요청이라, 연동 서비스가 지금 새 등록을 받을 수 없는 상태면 <code>403</code> <code>PARTNER_UNAVAILABLE</code>입니다(이미 처리가 끝난 등록을 그대로 다시 보낸 경우는 처음 결과를 돌려줍니다).</li>
@@ -454,7 +484,8 @@
   &quot;companyId&quot;: &quot;b3a1c0de-0000-4000-8000-000000000004&quot;,
   &quot;status&quot;: &quot;rejected&quot;,
   &quot;registeredAt&quot;: &quot;2026-11-21T03:15:00.000Z&quot;,
-  &quot;statusChangedAt&quot;: &quot;2026-11-22T01:00:00.000Z&quot;
+  &quot;statusChangedAt&quot;: &quot;2026-11-22T01:00:00.000Z&quot;,
+  &quot;rejectionReason&quot;: &quot;CERTIFICATE_INVALID&quot;
 }
 </code></pre>
 <div class="table-wrap"><table>
@@ -480,10 +511,14 @@
 <td><code>statusChangedAt</code></td>
 <td>상태가 마지막으로 바뀐(또는 다시 처리된) 시각</td>
 </tr>
+<tr>
+<td><code>rejectionReason</code></td>
+<td>반려 사유 코드(3-4). <code>status</code>가 <code>rejected</code>일 때만 있습니다</td>
+</tr>
 </tbody></table></div>
 <ul>
 <li><code>on_hold</code>일 때의 <code>holdReason</code>·<code>message</code>는 등록 응답(3-3)과 같은 값입니다. 담당자가 확인을 끝내면 <code>registered</code> 또는 <code>rejected</code>로 바뀌고 <code>holdReason</code>·<code>message</code> 칸이 사라집니다.</li>
-<li>반려된 등록은 <code>404</code>가 아니라 <code>200</code>과 <code>status</code> <code>rejected</code>로 돌려줍니다. 다시 등록을 보낸 뒤의 조회 결과는 새 등록 기준입니다.</li>
+<li>반려된 등록은 <code>404</code>가 아니라 <code>200</code>과 <code>status</code> <code>rejected</code>로 돌려줍니다. 다시 등록을 보낸 뒤의 조회 결과는 새 등록 기준입니다(<code>registeredAt</code>·<code>statusChangedAt</code>이 새 등록 시각으로 갱신되고 이전 <code>rejectionReason</code>은 사라집니다).</li>
 <li>등록한 뒤에 이어진 업체의 상태가 바뀌어도(삭제·비활성·시연 등) 이 값은 따라 바뀌지 않습니다. 그 경우 <code>registered</code>여도 인증 신청 때 다시 확인에서 막히면 <code>409</code> <code>COMPANY_REVIEW_REQUIRED</code>입니다(4-5).</li>
 <li>없는 번호이거나, 다른 연동 서비스의 번호이거나, UUID 형식이 아니거나, 1.2 때 받은 번호면 <code>404</code> <code>COMPANY_REGISTRATION_NOT_FOUND</code>입니다. 업체 정보는 돌려주지 않습니다.</li>
 </ul>
@@ -1666,7 +1701,7 @@ curl &quot;$MODUCERTI_API_BASE/partner/v1/applications?limit=1&amp;after=&lt;nex
 <tr>
 <td>2.0</td>
 <td>2026-12-09</td>
-<td><strong>1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.</strong> 업체만 등록합니다: <code>/partner/v1/members</code> → <code>/partner/v1/companies</code>, <code>memberId</code> → <code>companyId</code>(연동 서비스 + 사업자등록번호마다 하나), 등록의 <code>member</code> 칸 삭제, <code>holdReason</code>의 <code>ACCOUNT_UNAVAILABLE</code> 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 <code>404</code>, 새 신청에서 <code>400</code>입니다. 인증 신청에 <code>applicant</code>(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 <code>MEMBER_NOT_FOUND</code> → <code>COMPANY_REGISTRATION_NOT_FOUND</code>, <code>MEMBER_REVIEW_REQUIRED</code> → <code>COMPANY_REVIEW_REQUIRED</code>. 조회는 주문 번호로만 합니다: 건별 <code>/partner/v1/applications/by-order</code> 추가, <code>/partner/v1/applications/{applicationId}</code> 삭제, <code>?ids=</code> 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절). 등록 확인의 <code>status</code>에는 <code>rejected</code>(반려)가 있고, 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(3-4·3-5·3-7)</td>
+<td><strong>1.2와 호환되지 않습니다. 업체를 다시 등록해 주세요.</strong> 업체만 등록합니다: <code>/partner/v1/members</code> → <code>/partner/v1/companies</code>, <code>memberId</code> → <code>companyId</code>(연동 서비스 + 사업자등록번호마다 하나), 등록의 <code>member</code> 칸 삭제, <code>holdReason</code>의 <code>ACCOUNT_UNAVAILABLE</code> 삭제, 보류 안내 문구 변경. 1.2 등록 번호는 등록 확인에서 <code>404</code>, 새 신청에서 <code>400</code>입니다. 인증 신청에 <code>applicant</code>(이름·이메일·휴대폰·동의 시각·약관 버전)가 필수가 되었고 이름·이메일은 50자 이하입니다(3절·4절). 오류 코드 <code>MEMBER_NOT_FOUND</code> → <code>COMPANY_REGISTRATION_NOT_FOUND</code>, <code>MEMBER_REVIEW_REQUIRED</code> → <code>COMPANY_REVIEW_REQUIRED</code>. 조회는 주문 번호로만 합니다: 건별 <code>/partner/v1/applications/by-order</code> 추가, <code>/partner/v1/applications/{applicationId}</code> 삭제, <code>?ids=</code> 거절. 조회 응답에 견적(입금 계좌 안내 포함)·발급 문서·필요 서류·샘플 보낼 곳·프로젝트별 값이 더해졌고 발급 문서 내려받기가 생겼습니다(5절). 등록 확인의 <code>status</code>에는 <code>rejected</code>(반려)가 있고 이때 반려 사유 코드 <code>rejectionReason</code>이 함께 내려갑니다. 반려된 등록은 같은 사업자등록번호로 다시 보내면 새로 접수됩니다(3-4·3-5·3-7)</td>
 </tr>
 </tbody></table></div>
 
